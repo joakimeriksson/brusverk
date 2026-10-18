@@ -1176,7 +1176,7 @@ fn rotor_has_a_solid_blade_beat() {
         let period = 1000.0 / blade_hz;
         let near = (period.floor() as usize - 1..=period.ceil() as usize + 1).map(ac).fold(f32::MIN, f32::max);
         // Depth: loudest against quietest 10 % of the blade-folded envelope.
-        let mut fold = vec![0.0f32; 20];
+        let mut fold = [0.0f32; 20];
         let mut count = vec![0usize; 20];
         for (i, v) in env.iter().enumerate() {
             let k = (((i as f32 / period).fract()) * 20.0) as usize % 20;
@@ -1187,5 +1187,63 @@ fn rotor_has_a_solid_blade_beat() {
         let depth = 20.0 * (folded.iter().cloned().fold(0.0, f32::max) / folded.iter().cloned().fold(f32::MAX, f32::min)).log10();
         assert!(near > 0.6, "preset {preset}: blade periodicity {near:.2}");
         assert!(depth > 8.0, "preset {preset}: blade beat only {depth:.1} dB deep");
+    }
+}
+
+/// How deeply the 2 ms envelope swings between `lo` and `hi` Hz (rms of its relative change).
+fn swing(x: &[f32], lo: f32, hi: f32) -> f32 {
+    let n = (SR * 0.002) as usize;
+    let env: Vec<f32> = x.chunks_exact(n).map(rms).collect();
+    let mean = env.iter().sum::<f32>() / env.len() as f32;
+    let e: Vec<f32> = env.iter().map(|v| v / mean - 1.0).collect();
+    // A plain DFT over the band is enough for a few hundred envelope points.
+    let rate = 1.0 / 0.002;
+    let mut power = 0.0;
+    let bins = e.len();
+    for k in 1..bins / 2 {
+        let f = k as f32 * rate / bins as f32;
+        if f < lo || f >= hi {
+            continue;
+        }
+        let (mut re, mut im) = (0.0f32, 0.0f32);
+        for (i, v) in e.iter().enumerate() {
+            let a = core::f32::consts::TAU * (k * i) as f32 / bins as f32;
+            re += v * a.cos();
+            im += v * a.sin();
+        }
+        power += 2.0 * (re * re + im * im) / (bins * bins) as f32;
+    }
+    power.sqrt()
+}
+
+#[test]
+fn a_big_cam_idles_in_surges() {
+    // Recordings of big-cam V8s idle in surges three or four times a second: their level swings
+    // at 2 to 8 Hz far more than a mild engine's. engine/hunt is that surge, and only at idle.
+    let idle = |hunt: f32, rpm: f32, throttle: f32| {
+        let mut m = generators::create("piston", SR).unwrap();
+        let k = m.desc().preset_index("Stock V8").unwrap();
+        m.load_preset(k);
+        set(m.as_mut(), "engine/external_rpm", 1.0);
+        set(m.as_mut(), "engine/hunt", hunt);
+        m.set_input_by_name("rpm", rpm);
+        m.set_input_by_name("throttle", throttle);
+        m.snap();
+        render(m.as_mut(), 0.5);
+        render(m.as_mut(), 4.0)
+    };
+    let (mild, lopey) = (swing(&idle(0.0, 0.0, 0.0), 2.0, 8.0), swing(&idle(0.9, 0.0, 0.0), 2.0, 8.0));
+    assert!(lopey > 2.0 * mild, "a hunting idle should surge: {lopey:.3} against {mild:.3}");
+    // At speed and on the throttle it is gone.
+    let (cruise, cruise_hunt) = (swing(&idle(0.0, 0.7, 0.8), 2.0, 8.0), swing(&idle(0.9, 0.7, 0.8), 2.0, 8.0));
+    assert!(cruise_hunt < cruise * 1.3, "no hunt at speed: {cruise_hunt:.3} against {cruise:.3}");
+    // The muscle presets hunt; the others do not.
+    for (name, hunts) in [("Muscle V8", true), ("Blown V8", true), ("Stock V8", false), ("Heavy truck", false)] {
+        let m = generators::create("piston", SR).unwrap();
+        let k = m.desc().preset_index(name).unwrap();
+        let mut m = m;
+        m.load_preset(k);
+        let h = m.params_vec()[m.desc().params.iter().position(|d| d.name == "engine/hunt").unwrap()];
+        assert_eq!(h > 0.0, hunts, "{name}: engine/hunt {h}");
     }
 }

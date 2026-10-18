@@ -352,10 +352,175 @@ def snow_audition(folder):
     return rows
 
 
+# Muscle V8 fitted to the Mustang GT500 and Challenger SRT instead of the big-cam Corvette: the
+# candidate the bench plays next to the preset, for choosing by ear.
+MUSCLE_MUSTANG_FIT = [
+    "engine/idle_rpm=1105",
+    "exhaust/muffling=0.299",
+    "exhaust/resonance=0.349",
+    "exhaust/length_m=1.400",
+    "exhaust/header_m=0.700",
+    "exhaust/unequal_ms=3.300",
+    "exhaust/interference=0.800",
+    "pulse/degrees=40.000",
+    "pulse/turbulence=0.650",
+    "pulse/steepening=0.000",
+    "intake/level=0.700",
+    "intake/hz=157.500",
+    "mechanical/valvetrain=0.300",
+    "mechanical/block=0.200",
+    "mechanical/fan=0.000",
+    "engine/roughness=0.650",
+    "engine/cam_lope=0.600",
+    "engine/hunt=0.425",
+    "engine/hunt_hz=3.500",
+]
+
+# Per refitted preset: the recordings it was fitted to (tools/reference/engines).
+ENGINE_FITS = [
+    ("Muscle V8", [("big_cam_corvette_idle", "Corvette C6 with a big cam: the lope"), ("gt500_idle", "Shelby Mustang GT500 idling"),
+                   ("gt500_revs", "Shelby Mustang GT500 revving"), ("challenger_roar", "Dodge Challenger SRT pulling away")]),
+    ("Blown V8", [("drag_car_idle", "2000 hp drag car idling past, with revs")]),
+    ("Flat-plane V8", [("ferrari_idle", "Ferrari V8 idling"), ("ferrari_360_revs", "Ferrari 360 revving, microphone above the engine")]),
+    ("Heavy truck", [("semi_idle", "semi truck idling, close"), ("truck_uphill", "big diesel truck working up a hill")]),
+    ("Diesel six", [("cummins_idle", "Ram 3500 with a 5.9 Cummins idling"), ("cummins_revs", "Dodge Cummins diesel revving")]),
+]
+
+
+def engine_fit_audition(folder):
+    """Each refitted piston preset: its recordings, the preset on the standard drive, and (when
+    dashboard/before holds it) the same drive before the refit."""
+    os.makedirs(folder, exist_ok=True)
+    ref = "tools/reference"
+    render = ["cargo", "run", "-q", "-p", "brusverk-core", "--release", "--example", "render_params", "--"]
+    drive = [f"script={ref}/drive_script.csv", "engine/external_rpm=1"]
+    rows = []
+    for preset, recordings in ENGINE_FITS:
+        stem = "piston_" + re.sub(r"\W+", "_", preset.lower())
+        for name, note in recordings:
+            path = os.path.join(ROOT, ref, "engines", f"{name}.ogg")
+            if os.path.exists(path):
+                rows.append({"label": f"Real \u00b7 {name.replace('_', ' ')}", "note": "recording (public domain): " + note, "audio": encode(f"audition_real_{name}", path)})
+        takes = [(stem, f"Piston \u00b7 {preset}", "refitted to the recordings above; drive: idle, two blips, three gears flat out, lift-off", [])]
+        if preset == "Muscle V8":
+            takes = [(stem, f"Piston \u00b7 {preset}, big-cam fit", "the preset now: fitted to the big-cam Corvette and two other V8s, a lopey idle; same drive", []),
+                     (stem + "_mustang", f"Piston \u00b7 {preset}, Mustang fit", "candidate: fitted to the GT500 and the Challenger instead; same drive", MUSCLE_MUSTANG_FIT)]
+        for take, label, note, extra in takes:
+            path = os.path.join(folder, f"{take}.wav")
+            code, _, _ = run(render + ["piston", path, "30", f"preset={preset}"] + drive + extra)
+            if code == 0 and os.path.exists(path):
+                rows.append({"label": label, "note": note, "audio": encode(f"audition_{take}", path)})
+        before = os.path.join(OUT, "before", f"{stem}.wav")
+        if os.path.exists(before):
+            rows.append({"label": f"Piston \u00b7 {preset}, before", "note": "the same drive before the refit", "audio": encode(f"audition_{stem}_before", before)})
+    return rows
+
+
+# Two fits of the piston engine to the whole GT500 clip (tools/fit_engine_clip.py), played through
+# the same revs as the recording: A follows its spectrum (led by a 3rd-order bark), B its order
+# balance (small bank offset, strong same-bank pairing, a little blower whine). For choosing by ear.
+GT500_FIT_A = [
+    "engine/idle_rpm=1370",
+    "engine/max_rpm=6500",
+    "exhaust/muffling=0.173",
+    "exhaust/resonance=0.66",
+    "exhaust/length_m=1.101",
+    "exhaust/header_m=0.904",
+    "exhaust/unequal_ms=4.368",
+    "exhaust/interference=0.892",
+    "exhaust/crossover=0.018",
+    "exhaust/drive=0.279",
+    "exhaust/overrun_burble=0.316",
+    "exhaust/backfire=0",
+    "pulse/degrees=42.182",
+    "pulse/turbulence=0.154",
+    "pulse/steepening=0.152",
+    "intake/level=0.834",
+    "intake/hz=492.704",
+    "mechanical/valvetrain=0",
+    "mechanical/block=0.353",
+    "mechanical/fan=0.082",
+    "engine/roughness=0.062",
+    "engine/cam_lope=0.347",
+    "engine/hunt=0.367",
+    "blower/level=0.267",
+    "blower/ratio=4.523",
+    "engine/closed_quiet_db=2.427",
+    "exhaust/closed_dark=0.712",
+    "exhaust/bank_pairing=0.415",
+]
+GT500_FIT_B = [
+    "engine/idle_rpm=1370",
+    "engine/max_rpm=6500",
+    "exhaust/muffling=0.213",
+    "exhaust/resonance=0.596",
+    "exhaust/length_m=1.028",
+    "exhaust/header_m=0.742",
+    "exhaust/unequal_ms=0.944",
+    "exhaust/interference=0.87",
+    "exhaust/crossover=0",
+    "exhaust/drive=0.181",
+    "exhaust/overrun_burble=0.44",
+    "exhaust/backfire=0.032",
+    "pulse/degrees=65.699",
+    "pulse/turbulence=0",
+    "pulse/steepening=0.224",
+    "intake/level=0.622",
+    "intake/hz=487.033",
+    "mechanical/valvetrain=0.08",
+    "mechanical/block=0.309",
+    "mechanical/fan=0.067",
+    "engine/roughness=0.024",
+    "engine/cam_lope=0.061",
+    "engine/hunt=0.563",
+    "blower/level=0.542",
+    "blower/ratio=4.434",
+    "engine/closed_quiet_db=1.941",
+    "exhaust/closed_dark=0.808",
+    "exhaust/bank_pairing=0.752",
+]
+
+
+def gt500_audition(folder):
+    """The GT500 recording, then the engine through the same revs: both fits, the Muscle V8 preset
+    as it is, and (from dashboard/before) as it was. All at the same loudness."""
+    os.makedirs(folder, exist_ok=True)
+    ref = "tools/reference/engines"
+    render = ["cargo", "run", "-q", "-p", "brusverk-core", "--release", "--example", "render_params", "--"]
+    same_revs = [f"script={ref}/gt500_revs_script.csv", "engine/external_rpm=1", "engine/idle_rpm=1370", "engine/max_rpm=6500"]
+    rows = []
+
+    def matched(path):
+        """The same loudness for every row (-16 LUFS, linear gain), so they compare by ear."""
+        out = os.path.splitext(path)[0] + "_matched.wav"
+        if os.path.dirname(out) != folder:
+            out = os.path.join(folder, os.path.basename(out))
+        code, _, _ = run(["ffmpeg", "-y", "-loglevel", "error", "-i", path, "-af", "loudnorm=I=-16:TP=-1:LRA=30:linear=true", "-ar", "48000", out])
+        return out if code == 0 else path
+
+    path = os.path.join(ROOT, ref, "gt500_revs.ogg")
+    if os.path.exists(path):
+        rows.append({"label": "Real \u00b7 Mustang GT500", "note": "recording (public domain): idle, launch, a pull through first gear to 5700 rpm, a shift with crackle at 5.5 s, a coast in second",
+                     "audio": encode("audition_real_gt500_full", matched(path))})
+    for stem, label, note, extra in [
+        ("gt500_fit_a", "Piston \u00b7 GT500 fit A", "the engine through the same revs, fitted to the whole clip by its spectrum", GT500_FIT_A),
+        ("gt500_fit_b", "Piston \u00b7 GT500 fit B", "the same, fitted more to which engine orders lead", GT500_FIT_B),
+        ("gt500_muscle_now", "Piston \u00b7 Muscle V8 now, same revs", "the preset as it is (big-cam fit), through the same revs", []),
+    ]:
+        out = os.path.join(folder, f"{stem}.wav")
+        code, _, _ = run(render + ["piston", out, "11", "preset=Muscle V8"] + same_revs + extra)
+        if code == 0 and os.path.exists(out):
+            rows.append({"label": label, "note": note, "audio": encode(f"audition_{stem}", matched(out))})
+    before = os.path.join(OUT, "before", "gt500_revs_muscle_v8.wav")
+    if os.path.exists(before):
+        rows.append({"label": "Piston \u00b7 Muscle V8 before, same revs", "note": "the preset before today's refits, through the same revs", "audio": encode("audition_gt500_muscle_before", matched(before))})
+    return rows
+
+
 def audition():
     """Extra listening: snow, hockey and tyres against recordings, the engine comparison, chosen presets."""
     folder = os.path.join(OUT, "audition_wav")
-    rows = snow_audition(folder) + hockey_audition(folder) + tyre_audition(folder) + engine_audition(folder)
+    rows = gt500_audition(folder) + engine_fit_audition(folder) + snow_audition(folder) + hockey_audition(folder) + tyre_audition(folder) + engine_audition(folder)
     run(["cargo", "run", "-q", "-p", "brusverk-core", "--release", "--example", "render_models", "--", folder] + sorted({a[0] for a in AUDITION}))
     for gen, stem, label, note in AUDITION:
         path = os.path.join(folder, f"{gen}_{stem}.wav")

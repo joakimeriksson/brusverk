@@ -228,6 +228,9 @@ The defaults were fitted to a recording of a real 3.5 litre Rover V8
 about 4 dB on average, and the share of half-order "rumble" harmonics 0.19 and 0.92 against
 0.21 and 0.92 measured. To fit your own recording: `tools/engine_analysis.py` measures it,
 `tools/fit_engine.py recording.wav 0.3:1.9:835:0 10:13.5:2992:0.25` searches the parameters.
+With `--preset` it starts from a preset and keeps what it does not search (layout, turbo,
+blower); each stretch can come from its own recording (`file.wav@t0:t1:rpm:throttle`), the rpm
+can be a range to search, and it also matches the idle's rhythm, not only its spectrum.
 `render_params` renders any generator from the command line, with inputs scripted over time:
 
 ```sh
@@ -243,6 +246,27 @@ throttle closes (so not on a gear change) every cylinder barks into the pipe unt
 back near idle; the game switches it by setting the parameter. `mechanical/clatter` is injection
 knock, most obvious at idle, and `engine/cycle` = two-stroke runs the firing order every turn.
 All are off by default, so the engines above are unchanged.
+
+**A big cam's lope.** `engine/hunt` makes the idle surge: a few strong fires that speed the
+crank up, then a sag, `engine/hunt_hz` times a second, each surge a little longer or shorter than
+the last. It is the "potato" of a big-cam V8 (the level swings 10 to 20 dB at 2 to 5 Hz in
+recordings), where `engine/cam_lope` only sets a pattern that repeats every cycle. It fades out
+by a quarter of the way up the rev range, and is off by default.
+
+**Off the throttle.** A real engine is far quieter and darker coasting than pulling: a Mustang
+GT500 drops about 20 dB from flat out to a closed throttle, where the model by itself drops about
+12. `engine/closed_quiet_db` takes that much more off at a closed throttle, and
+`exhaust/closed_dark` closes a lowpass with it. `exhaust/bank_pairing` makes the second of two
+firings in a row into the same bank weaker (it blows down into the first one's pressure), which
+gives the even orders that lead a cross-plane V8 heard from behind; `exhaust/unequal_ms` makes the
+odd ones. All three are off by default. `tools/fit_engine_clip.py` fits the engine to a whole
+recording, revs and all, given the clip's measured rpm and an input script that drives the engine
+through it (`tools/reference/engines/gt500_revs_*.csv` is the worked example).
+
+`Muscle V8`, `Blown V8`, `Flat-plane V8`, `Heavy truck` and `Diesel six` are fitted to
+recordings of real ones (a big-cam Corvette, a 2000 hp drag car, Ferraris, semi trucks, a
+Cummins; excerpts and sources in [`tools/reference`](tools/reference)), with their loudness kept
+as it was, so a game's mix does not move.
 
 Presets: `Stock V8`, `Muscle V8`, `Blown V8`, `Flat-plane V8`, `Boxer rumble`, `Inline four`,
 `Diesel six`, `V-twin`, `Thumper`, and the heavy ones: `Heavy truck` (big-rig turbo six with an

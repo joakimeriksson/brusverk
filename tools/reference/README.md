@@ -83,6 +83,40 @@ near 1 to 1.5 kHz. A studded tyre is a steady band at 250 Hz and 1 kHz. No recor
 powder was found, so powder is by judgement. Snowstorms are loudest at 125 to 500 Hz, with up to
 a tenth of the energy above 2.5 kHz, and they come in shoves.
 
+## V8s and trucks
+
+`engines/` holds what `Muscle V8`, `Blown V8`, `Flat-plane V8`, `Heavy truck` and `Diesel six`
+were fitted to with `tools/fit_engine.py`: public-domain (CC0) excerpts from
+[Freesound](https://freesound.org), cut and levelled like the others. The fits used longer
+stretches of the full recordings (linked).
+
+| File | Preset | What | Source | Excerpt |
+|---|---|---|---|---|
+| `gt500_idle.ogg` | Muscle V8 | Shelby Mustang GT500 idling | [mustang 5.wav](https://freesound.org/people/VacekH/sounds/205506/) by VacekH | 0 to 6 s, -3 dB |
+| `gt500_revs.ogg` | Muscle V8 | Shelby Mustang GT500: idle, launch, a pull through first gear to 5700 rpm, a shift with crackle, a coast in second | [mustang 2.wav](https://freesound.org/people/VacekH/sounds/205501/) by VacekH | 0 to 11 s, -5 dB |
+| `challenger_roar.ogg` | Muscle V8 | Dodge Challenger SRT pulling away | [Dodge Challenger SRT](https://freesound.org/people/JorisDJN/sounds/760645/) by JorisDJN | 150 to 165 s, -4 dB |
+| `big_cam_corvette_idle.ogg` | Muscle V8 | Corvette C6 with a big cam: the lope | [Big Cam C6 Corvette](https://freesound.org/people/Angel_soto/sounds/712593/) by Angel_soto | 0 to 9 s, -2 dB |
+| `drag_car_idle.ogg` | Blown V8 | 2000 hp drag car idling past, with revs | [V-8dragRacer-2000HP-Idle-sloDrivePastDR086.wav](https://freesound.org/people/Ears68/sounds/213975/) by Ears68 | 0 to 15 s, -6 dB |
+| `ferrari_idle.ogg` | Flat-plane V8 | Ferrari V8 idling | [Ferrari_motor_idle](https://freesound.org/people/jtvdb/sounds/857147/) by jtvdb | 5 to 15 s, -0 dB |
+| `ferrari_360_revs.ogg` | Flat-plane V8 | Ferrari 360 revving, microphone above the engine | [Ferrari 360 Spider - engine sound](https://freesound.org/people/PritzProductions/sounds/241083/) by PritzProductions | 3 to 18 s, +1 dB |
+| `semi_idle.ogg` | Heavy truck | semi truck idling, close | [truck engine semi trailer idle deep close.flac](https://freesound.org/people/kyles/sounds/637916/) by kyles | 2 to 12 s, -3 dB |
+| `truck_uphill.ogg` | Heavy truck | big diesel truck working up a hill | [truck big diesel engine work up a hill sustained rev and pass by2.flac](https://freesound.org/people/kyles/sounds/637914/) by kyles | 0 to 12 s, +6 dB |
+| `cummins_idle.ogg` | Diesel six | Ram 3500 with a 5.9 Cummins idling | [Ram 5.9 cummins-startup-idle.m4a](https://freesound.org/people/Therancher01/sounds/610771/) by Therancher01 | 8 to 18 s, +4 dB |
+| `cummins_revs.ogg` | Diesel six | Dodge Cummins diesel revving | [Truck-Diesel 10dodge rev.mp3](https://freesound.org/people/canucklovingbrit/sounds/478134/) by canucklovingbrit | 0 to 6.4 s, -7 dB |
+
+`gt500_revs_rpm.csv` is that clip's engine speed, measured every 10 ms from its firing line (the
+8th order) between hand-checked points; `gt500_revs_script.csv` drives `piston` through the same
+revs and throttle (`engine/idle_rpm=1370`, `engine/max_rpm=6500`, `engine/external_rpm=1`), for
+`tools/fit_engine_clip.py` and for listening side by side.
+
+What they show: a big-cam idle surges three or four times a second (`engine/hunt`); a modern
+Mustang or Challenger is a dark roar, nearly all of it below 1 kHz and led by the firing
+frequency; trucks and the Cummins are broadband and gritty. Speeds were measured two ways
+(a harmonic comb on a whitened spectrum, and the envelope's period) and only used where they
+agree; otherwise the fit searched a range. No recordings of a two-stroke Detroit diesel, a big
+diesel V8 or a tank were usable (the ones found were synthesized), so `Two-stroke diesel V8`,
+`War rig V8` and `Tank V12` are unchanged.
+
 ## Combustion
 
 `combustion/` holds what the `combustion` generator's presets were tuned against in October 2026:

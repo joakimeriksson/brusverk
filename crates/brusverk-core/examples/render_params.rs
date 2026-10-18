@@ -50,6 +50,13 @@ fn main() {
             }
         }
     };
+    // BRUSVERK_PRINT_PARAMS=1 lists every parameter as it is now (preset and settings applied),
+    // in the `group/name=value` form these arguments take: what a fit starts from.
+    if std::env::var_os("BRUSVERK_PRINT_PARAMS").is_some() {
+        for (d, v) in m.desc().params.iter().zip(m.params_vec()) {
+            println!("{}={v}", d.name);
+        }
+    }
     let secs = script.as_ref().map(|(_, rows)| secs.min(rows[rows.len() - 1][0])).unwrap_or(secs);
     apply(m.as_mut(), 0.0);
     m.snap();

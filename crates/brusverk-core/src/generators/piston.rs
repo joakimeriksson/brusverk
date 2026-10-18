@@ -115,6 +115,11 @@ model_params! {
         blowoff: "turbo/blowoff" = 0.5, UNIT;
         width: "stereo/width" = 0.6, UNIT;
         gain: "master/gain" = 0.9, GAIN;
+        hunt: "engine/hunt" = 0.0, UNIT;
+        hunt_hz: "engine/hunt_hz" = 3.5, exp(0.8, 10.0);
+        closed_quiet: "engine/closed_quiet_db" = 0.0, lin(0.0, 30.0);
+        closed_dark: "exhaust/closed_dark" = 0.0, UNIT;
+        pairing: "exhaust/bank_pairing" = 0.0, UNIT;
     }
 }
 
@@ -182,6 +187,15 @@ pub struct Piston {
     bov_phase: Phasor,
     bov_bp: Svf,
     clatter: [Svf; 2],
+    /// Idle hunt: position in the current surge, 0..1, how long this one lasts, and its own
+    /// random stream, so engines without a hunt sound exactly as before.
+    hunt_phase: f32,
+    hunt_len: f32,
+    hunt_rng: Rng,
+    /// Closed-throttle darkening, per channel.
+    dark: [OnePole; 2],
+    /// Bank of the last firing (for `exhaust/bank_pairing`).
+    last_bank: usize,
 }
 
 impl Piston {
@@ -231,6 +245,12 @@ impl Piston {
         let strength = 0.35 + 0.65 * throttle.powf(0.8);
         let variation = p.roughness * (0.1 + 0.25 * (1.0 - throttle));
         let lumpy = p.lope * (1.0 - rev).max(0.0).powf(1.5) * (1.0 - 0.6 * throttle);
+        // A big cam idles in surges: a few strong fires that speed the crank up, then a sag,
+        // three or four times a second (the "potato" lope). Measured on a big-cam Corvette and
+        // hot-rod idles: the level swings 10-20 dB at 2-5 Hz, while the engine's own fixed
+        // per-cylinder pattern (`lumpy`) only repeats every cycle.
+        // It smooths out a little off idle, as a real one does.
+        let hunt = p.hunt * (1.0 - rev / 0.25).max(0.0).powi(2) * (1.0 - 0.6 * throttle);
         let overrun = (rev - throttle - 0.15).max(0.0) * p.burble;
         let steep = p.steepening * (0.3 + 0.7 * throttle.max(jake)) * 1.5 * tau * sr;
         let turb = p.turbulence * 1.5 * (1.0 + jake);
@@ -328,12 +348,26 @@ impl Piston {
         let blower_gain = p.blower_level * (0.25 + 0.4 * throttle + 0.6 * boost) * (0.3 + 0.7 * rev) * 0.12;
         let blower_inc = rpm / 60.0 * p.blower_ratio / sr;
 
-        let level = (0.5 + 0.5 * load.max(throttle * 0.5)) * (0.7 + 0.3 * rev) * p.gain * (1.0 + 0.25 * boost) * 1.5 * (1.0 + 0.5 * jake);
+        let mut level = (0.5 + 0.5 * load.max(throttle * 0.5)) * (0.7 + 0.3 * rev) * p.gain * (1.0 + 0.25 * boost) * 1.5 * (1.0 + 0.5 * jake);
+        // A real engine is far quieter off the throttle than flat out (a GT500 by about 20 dB, the
+        // model by itself about 12), and darker: soft pulses carry fewer high harmonics.
+        if p.closed_quiet > 0.0 {
+            level *= crate::math::db_to_gain(-p.closed_quiet * (1.0 - throttle));
+        }
+        let dark_coef = hz_coef(18000.0 * (0.04f32).powf(p.closed_dark * (1.0 - throttle)), sr);
         let (wa, wb) = (0.5 * (1.0 + width), 0.5 * (1.0 - width));
         let ring_len = self.ring[0].len();
 
         for (ol, or) in left.iter_mut().zip(right.iter_mut()) {
             // ---- crank: fire every cylinder whose angle was passed during this sample ----
+            if hunt > 0.0 {
+                // Each surge lasts a little longer or shorter than the last.
+                self.hunt_phase += p.hunt_hz / (self.hunt_len * sr);
+                if self.hunt_phase >= 1.0 {
+                    self.hunt_phase -= 1.0;
+                    self.hunt_len = 1.0 + 0.3 * self.hunt_rng.next_bipolar();
+                }
+            }
             let moved = step * self.timing;
             let mut ph = self.phase + moved;
             if ph >= 1.0 {
@@ -349,6 +383,11 @@ impl Piston {
                 let mut amp = self.cyl_gain[cyl] * (1.0 + variation * self.rng.next_bipolar());
                 // No two cycles take exactly as long.
                 self.timing = 1.0 + (0.01 + 0.05 * p.roughness) * self.rng.next_bipolar();
+                if hunt > 0.0 {
+                    let (s, c) = (self.hunt_phase * core::f32::consts::TAU).sin_cos();
+                    amp *= (1.0 + 0.9 * hunt * s).max(0.12);
+                    self.timing *= 1.0 + 0.05 * hunt * c;
+                }
                 if lumpy > 0.0 {
                     amp *= 1.0 + 0.45 * lumpy * LOPE_LEVEL[cyl];
                     if self.rng.chance(0.12 * lumpy) {
@@ -361,6 +400,15 @@ impl Piston {
                 // pulse blows down less. This is what keeps the two banks from summing to an
                 // even pulse train, so the rumble survives a mono mix.
                 amp *= 1.0 - p.interference * 0.6 * self.pulse[bank][1].clamp(0.0, 1.0);
+                // A cross-plane V8 fires twice in a row into the same bank twice a cycle; the
+                // second blows down into the first one's pressure in the collector and comes out
+                // weaker. Every revolution alike, so it feeds the 4th and 6th orders (and 10th,
+                // 12th), which lead a Mustang's sound off the throttle; the bank offset above
+                // makes the odd ones.
+                if p.pairing > 0.0 && bank == self.last_bank {
+                    amp *= 1.0 - p.pairing;
+                }
+                self.last_bank = bank;
                 if cut || (misfire_p > 0.0 && self.rng.chance(misfire_p)) {
                     amp = 0.0;
                 }
@@ -481,6 +529,10 @@ impl Piston {
             // Summed pipes first, so that at width 0 both channels are the same number.
             *ol = (shared + (wa * tail[0] + wb * tail[1])) * level;
             *or = (shared + (wa * tail[1] + wb * tail[0])) * level;
+            if p.closed_dark > 0.0 {
+                *ol = self.dark[0].lp(*ol, dark_coef);
+                *or = self.dark[1].lp(*or, dark_coef);
+            }
         }
     }
 }
@@ -506,28 +558,32 @@ impl Generator for Piston {
             // The fit to the recording, microphone in the engine bay.
             ("Stock V8", PistonParams { idle_rpm: 835.0, roughness: 0.65, lope: 0.65, valvetrain: 0.65, fan: 0.69, ..d }),
             ("Muscle V8", PistonParams {
-                idle_rpm: 800.0, max_rpm: 6200.0, lope: 0.85, roughness: 0.6, length_m: 1.7, muffling: 0.06, resonance: 0.5, crossover: 0.05, steepening: 0.6, burble: 0.7,
-                backfire: 0.4, limiter: 0.5, ..d
+                idle_rpm: 1139.0, max_rpm: 6200.0, lope: 0.8, roughness: 0.8, length_m: 1.1, muffling: 0.037, resonance: 0.237, crossover: 0.05, steepening: 0.25, burble: 0.7,
+                backfire: 0.4, limiter: 0.5, header_m: 0.4, unequal_ms: 3.15, interference: 1.0, pulse_deg: 25.0, turbulence: 1.0, intake_level: 0.75, intake_hz: 307.5,
+                valvetrain: 0.65, block: 0.3, fan: 0.0, hunt: 0.8, hunt_hz: 3.5, gain: 1.01, ..d
             }),
             ("Blown V8", PistonParams {
-                idle_rpm: 850.0, max_rpm: 6800.0, lope: 0.8, roughness: 0.6, header_m: 0.5, length_m: 0.9, muffling: 0.02, resonance: 0.5, crossover: 0.0, steepening: 0.7,
-                turbulence: 0.8, burble: 0.8, backfire: 0.5, limiter: 0.6, blower_level: 0.55, drive: 0.5, ..d
+                idle_rpm: 1595.0, max_rpm: 6800.0, lope: 0.9, roughness: 0.95, header_m: 0.85, length_m: 1.1, muffling: 0.282, resonance: 0.613, crossover: 0.0, steepening: 0.35,
+                turbulence: 0.5, burble: 0.8, backfire: 0.5, limiter: 0.6, blower_level: 0.55, drive: 0.5, unequal_ms: 2.4, interference: 0.95, pulse_deg: 50.0, intake_level: 0.45,
+                intake_hz: 457.5, valvetrain: 0.1, block: 0.3, fan: 0.0, hunt: 0.675, hunt_hz: 3.75, gain: 0.89, ..d
             }),
             ("Flat-plane V8", PistonParams {
-                layout: 1.0, idle_rpm: 1000.0, max_rpm: 8500.0, rev_up: 0.4, rev_down: 0.8, lope: 0.1, roughness: 0.3, length_m: 1.8, header_m: 0.6, muffling: 0.12, crossover: 0.1,
-                unequal_ms: 0.4, limiter: 0.6, ..d
+                layout: 1.0, idle_rpm: 1218.0, max_rpm: 8500.0, rev_up: 0.4, rev_down: 0.8, lope: 0.45, roughness: 0.6, length_m: 1.2, header_m: 0.75, muffling: 0.12,
+                crossover: 0.1, unequal_ms: 1.0, limiter: 0.6, resonance: 0.487, interference: 0.8, pulse_deg: 20.0, turbulence: 0.8, steepening: 0.7, intake_level: 0.6,
+                intake_hz: 682.5, valvetrain: 0.1, block: 0.3, fan: 0.0, gain: 0.85, ..d
             }),
             ("Boxer rumble", PistonParams { layout: 3.0, idle_rpm: 800.0, max_rpm: 7000.0, lope: 0.15, roughness: 0.35, crossover: 1.0, unequal_ms: 2.6, length_m: 2.4, muffling: 0.3, limiter: 0.5, ..d }),
             ("Inline four", PistonParams { layout: 2.0, idle_rpm: 850.0, max_rpm: 7500.0, rev_up: 0.5, rev_down: 1.0, lope: 0.05, roughness: 0.3, unequal_ms: 0.4, length_m: 2.4, muffling: 0.4, intake_level: 0.5, ..d }),
             ("Diesel six", PistonParams {
-                layout: 4.0, idle_rpm: 600.0, max_rpm: 2600.0, rev_up: 2.0, rev_down: 2.6, lope: 0.0, roughness: 0.25, pulse_deg: 40.0, unequal_ms: 0.6, length_m: 4.2, muffling: 0.45,
-                burble: 0.0, block: 0.9, valvetrain: 0.5, intake_level: 0.3, clatter: 0.5, turbo_level: 0.3, gain: 0.55, ..d
+                layout: 4.0, idle_rpm: 755.0, max_rpm: 2600.0, rev_up: 2.0, rev_down: 2.6, lope: 0.1, roughness: 0.6, pulse_deg: 20.0, unequal_ms: 1.35, length_m: 4.65,
+                muffling: 0.413, burble: 0.0, block: 0.9, valvetrain: 0.85, intake_level: 0.65, clatter: 0.5, turbo_level: 0.3, gain: 0.624, resonance: 0.113, header_m: 0.55,
+                interference: 0.8, turbulence: 1.0, steepening: 0.2, intake_hz: 307.5, fan: 0.0, ..d
             }),
             // A big-rig inline six: turbo whistle and blow-off, engine brake on a closed throttle.
             ("Heavy truck", PistonParams {
-                layout: 4.0, idle_rpm: 550.0, max_rpm: 2200.0, rev_up: 2.4, rev_down: 3.0, lope: 0.0, roughness: 0.3, pulse_deg: 45.0, unequal_ms: 0.8, header_m: 1.2, length_m: 4.5,
-                resonance: 0.5, muffling: 0.3, burble: 0.0, block: 0.8, valvetrain: 0.4, clatter: 0.7, intake_level: 0.35, fan: 0.4, turbo_level: 0.6, turbo_hz: 4200.0, turbo_lag: 1.2,
-                blowoff: 0.5, jake: 0.9, drive: 0.45, gain: 0.5, ..d
+                layout: 4.0, idle_rpm: 701.0, max_rpm: 2200.0, rev_up: 2.4, rev_down: 3.0, lope: 0.35, roughness: 0.45, pulse_deg: 25.0, unequal_ms: 1.85, header_m: 1.1,
+                length_m: 3.45, resonance: 0.387, muffling: 0.037, burble: 0.0, block: 0.8, valvetrain: 0.7, clatter: 0.7, intake_level: 0.7, fan: 0.588, turbo_level: 0.6,
+                turbo_hz: 4200.0, turbo_lag: 1.2, blowoff: 0.5, jake: 0.9, drive: 0.45, gain: 0.461, interference: 0.8, turbulence: 1.0, steepening: 0.5, intake_hz: 495.0, ..d
             }),
             // A huge diesel V8 on open stacks, built to be heard coming.
             ("War rig V8", PistonParams {
@@ -612,6 +668,11 @@ impl Generator for Piston {
             bov_phase: Phasor::default(),
             bov_bp: Svf::default(),
             clatter: [Svf::default(); 2],
+            hunt_phase: 0.0,
+            hunt_len: 1.0,
+            hunt_rng: Rng::new(mix_seed(0x46_0101)),
+            dark: [OnePole::default(); 2],
+            last_bank: 0,
         }
     }
 
