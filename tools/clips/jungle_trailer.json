@@ -1,0 +1,72 @@
+{
+ "name": "jungle_trailer",
+ "game_gain_db": 0.0,
+ "wipe": 0.2,
+ "continuous_audio": true,
+ "beds": [
+  {
+   "path": "clips_out/jungle_trailer/music.wav",
+   "gain_db": -5.0,
+   "delay": 2.0,
+   "highpass": 50,
+   "fade_out": [
+    18.35,
+    0.3
+   ],
+   "volume": "if(gte(t,12),1.35,1)"
+  },
+  {
+   "path": "clips_out/jungle_trailer/sting.wav",
+   "gain_db": -4.0,
+   "delay": 20.1
+  }
+ ],
+ "pieces": [
+  {
+   "game": "clips_out/jungle_trailer/shots/1_cold_open_{mode}.avi",
+   "start": 1.0,
+   "dur": 3.0,
+   "caption": "Every sound is synthesized live.",
+   "sub": "SoundGenerator.create(\"boulder\")"
+  },
+  {
+   "game": "clips_out/jungle_trailer/shots/2_vine_swing_{mode}.avi",
+   "start": 0.9,
+   "dur": 2.5
+  },
+  {
+   "game": "clips_out/jungle_trailer/shots/3_gem_chain_{mode}.avi",
+   "start": 0.9,
+   "dur": 2.0
+  },
+  {
+   "game": "clips_out/jungle_trailer/shots/4_croc_hops_{mode}.avi",
+   "start": 0.7,
+   "dur": 4.5,
+   "caption": "Snap!",
+   "sub": "crocodile.trigger()"
+  },
+  {
+   "game": "clips_out/jungle_trailer/shots/5_chase_{mode}.avi",
+   "start": 0.5,
+   "dur": 5.5,
+   "caption": "Even the music follows the game.",
+   "sub": "music.set_input(\"intensity\", 1.0)"
+  },
+  {
+   "game": "clips_out/jungle_trailer/shots/6_splash_night_{mode}.avi",
+   "start": 0.4,
+   "dur": 2.5
+  },
+  {
+   "game": "clips_out/jungle_trailer/shots/6_splash_night_{mode}.avi",
+   "start": 2.9,
+   "dur": 3.0,
+   "card": {
+    "caption": "Game sound without sound files.",
+    "sub": "github.com/joakimeriksson/gamesynth",
+    "foot": "Rust  ·  Godot 4  ·  WebAssembly"
+   }
+  }
+ ]
+}

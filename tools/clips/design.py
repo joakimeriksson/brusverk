@@ -1,5 +1,5 @@
 """Motion-designed version of a game + panel cut (the "design" pass on v8_game). Run from the repo root:
-  python3 tools/clips/design.py <cut.json> <wide|square> <out.mp4>
+  python3 tools/clips/design.py <cut.json> <wide|hd|square> <out.mp4>
 
 Same cut format as assemble.py (see tools/clips/v8_game_design.json). The sound is assemble.py's audio
 graph unchanged, so the mix is identical; only the picture differs:
@@ -12,7 +12,10 @@ graph unchanged, so the mix is identical; only the picture differs:
 - the lower third has the panel's orange "changed line" marker, slides in and types its sub line;
 - the end card pushes the footage back (blur and darken), the logo pops in and emits sound arcs,
   then the claim, the typed URL and the stack line.
-Media paths starting with clips_out/ are read from $CLIPS instead when it is set.
+Media paths starting with clips_out/ are read from $CLIPS instead when it is set. A game path may hold
+{mode} (720p, 1080p or sq) for footage captured separately per format; footage already at the output size
+(e.g. a native 1080x1080 capture) is not cropped, only pushed in. With "continuous_audio": true, the
+sound of contiguous pieces from one file runs on unbroken (no fade at each caption change).
 """
 import json
 import os
@@ -34,8 +37,15 @@ def media(p):
 
 cut = json.load(open(sys.argv[1]))
 mode, out = sys.argv[2], sys.argv[3]
-WIDE = mode == "wide"
-W, H = (1280, 720) if WIDE else (1080, 1080)
+WIDE = mode in ("wide", "hd")  # hd: the wide layout at 1920x1080, every size scaled by K
+K = 1.5 if mode == "hd" else 1.0
+W, H = {"wide": (1280, 720), "hd": (1920, 1080)}.get(mode, (1080, 1080))
+TAG = {"wide": "720p", "hd": "1080p"}.get(mode, "sq")
+
+
+def sc(v):
+    return round(v * K)
+
 WIPE = cut.get("wipe", 0.2)
 work = os.path.join("target", "clips_work", cut["name"] + "_" + mode)
 os.makedirs(work, exist_ok=True)
@@ -73,6 +83,12 @@ def typed(s, x, y, font, size, color, t0, t1, spc=1 / 70):
     return out
 
 
+def dims(path):
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
+                        "-of", "csv=p=0", path], capture_output=True, text=True, check=True)
+    return tuple(int(v) for v in r.stdout.strip().split(","))
+
+
 def probe(path):
     r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path],
                        capture_output=True, text=True, check=True)
@@ -82,10 +98,10 @@ def probe(path):
 pieces = cut["pieces"]
 for p in pieces:
     if "panel" in p:
-        p["path"] = media(p["panel"].format(mode="720p" if WIDE else "sq"))
+        p["path"] = media(p["panel"].format(mode=TAG))
         p["len"] = probe(p["path"])
     else:
-        p["path"] = media(p["game"])
+        p["path"] = media(p["game"].format(mode=TAG))
         p["len"] = p["dur"]
 
 # ---------------- Audio: assemble.py's graph, unchanged ----------------
@@ -93,6 +109,15 @@ for p in pieces:
 # video), so the concatenated audio is sample-identical; that video is thrown away.
 inputs, chains, labels = [], [], []
 gain = cut.get("game_gain_db", 0.0)
+CONT = cut.get("continuous_audio", False)
+
+
+def joined(a, b):
+    """b carries straight on from a: same game file, b starts where a ends."""
+    return ("game" in a and "game" in b and a["path"] == b["path"]
+            and abs(a["start"] + a["len"] - b["start"]) < 1e-6)
+
+
 for i, piece in enumerate(pieces):
     if "panel" in piece:
         inputs += ["-i", piece["path"]]
@@ -101,7 +126,15 @@ for i, piece in enumerate(pieces):
     else:
         dur = piece["dur"]
         inputs += ["-ss", str(piece["start"]), "-t", str(dur), "-i", piece["path"]]
-        if "card" in piece:
+        if CONT:
+            fin = "" if i > 0 and joined(pieces[i - 1], piece) else ",afade=t=in:d=0.03"
+            nxt = pieces[i + 1] if i + 1 < len(pieces) else None
+            if "card" in piece:
+                fout = f",afade=t=out:st={dur - 2.0}:d=2.0"
+            else:
+                fout = "" if nxt and joined(piece, nxt) else f",afade=t=out:st={dur - 0.03}:d=0.03"
+            af = f"volume={gain}dB{fin}{fout}"
+        elif "card" in piece:
             af = f"volume={gain}dB,afade=t=in:d=0.03,afade=t=out:st={dur - 2.0}:d=2.0"
         else:
             af = f"volume={gain}dB,afade=t=in:d=0.03,afade=t=out:st={dur - 0.03}:d=0.03"
@@ -109,6 +142,31 @@ for i, piece in enumerate(pieces):
                       f"[{i}:a]aresample=48000,aformat=channel_layouts=stereo,{af}[a{i}]")
     labels.append(f"[tv{i}][a{i}]")
 graph = chains + ["".join(labels) + f"concat=n={len(labels)}:v=1:a=1[tv][aout]", "[tv]nullsink"]
+AOUT = "[aout]"
+# Optional beds under the whole cut, mixed over the game sound: a music render that runs on across cuts, a
+# closing sting. "beds": [{"path": "x.wav", "gain_db": -6, "delay": 2.0, "highpass": 60,
+# "fade_out": [start, dur], "volume": "<expr in t>"}] (times in cut time). The sum goes through a limiter.
+beds = cut.get("beds", [cut["bed"]] if "bed" in cut else [])
+if beds:
+    mix = ["[aout]"]
+    for b, bed in enumerate(beds):
+        k = sum(1 for a in inputs if a == "-i")
+        inputs += ["-i", media(bed["path"])]
+        bf = f"[{k}:a]aresample=48000,aformat=channel_layouts=stereo,volume={bed.get('gain_db', 0.0)}dB"
+        if bed.get("highpass"):
+            bf += f",highpass=f={bed['highpass']}"
+        if bed.get("delay"):
+            ms = round(bed["delay"] * 1000)
+            bf += f",adelay={ms}|{ms}"
+        if bed.get("volume"):  # an ffmpeg volume expression in cut time, e.g. "if(gte(t,12),1.4,1)"
+            bf += f",volume='{bed['volume']}':eval=frame"
+        if bed.get("fade_out"):
+            bf += f",afade=t=out:st={bed['fade_out'][0]}:d={bed['fade_out'][1]}"
+        graph.append(bf + f"[bed{b}]")
+        mix.append(f"[bed{b}]")
+    graph.append("".join(mix) + f"amix=inputs={len(mix)}:normalize=0:duration=first,"
+                 "aresample=192000,alimiter=limit=0.79:attack=5:release=80:level=disabled,aresample=48000[amix]")
+    AOUT = "[amix]"
 
 # ---------------- Video ----------------
 # Contiguous game pieces from one file (a shot and the end card over it) become one segment, so the
@@ -138,7 +196,7 @@ def add_input(args):
 
 
 # Badge: [symbol wordmark | ~wave~ SOUND ON], rendered once to a PNG.
-bh = 50 if WIDE else 58
+bh = sc(50) if WIDE else 58
 k = bh / 50
 b_sym_h, b_wm_h = round(34 * k), round(24 * k)
 b_sym_w, b_wm_w = round(b_sym_h * 198 / 250), round(b_wm_h * 703 / 120)
@@ -156,7 +214,7 @@ subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", SYMBOL, "-i", WORDMARK, "-f
                 f"drawtext=fontfile={DISP}:text='SOUND ON':fontsize={round(32 * k)}:fontcolor={C['ground']}"
                 f":x={wave_x + wave_w}+(w-{wave_x + wave_w}-text_w)/2:y=(h-text_h)/2-2[pill];"
                 f"[c2][pill]hstack", "-frames:v", "1", badge_png], check=True)
-badge_x, badge_y = (W - badge_w) // 2, (22 if WIDE else 36)
+badge_x, badge_y = (W - badge_w) // 2, (sc(22) if WIDE else 36)
 
 vlabels = []
 for si, sg in enumerate(segs):
@@ -175,8 +233,11 @@ for si, sg in enumerate(segs):
     punch = 0.0 if first else 0.03
     z = f"1+{punch}*pow(1-min(on/60/0.45,1),3)+0.025*on/60/{vdur:.3f}"
     zp = f"zoompan=z='{z}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:fps=60"
-    geo = (f"fps=60,{zp}:s=1280x720" if WIDE else
-           f"fps=60,crop=1080:1080:420:0,scale=2160:2160:flags=bicubic,{zp}:s=1080x1080")
+    if dims(sg["path"]) == (W, H):  # captured at the output size: upscale for the push-in, no crop
+        geo = f"fps=60,scale={2 * W}:{2 * H}:flags=bicubic,{zp}:s={W}x{H}"
+    else:
+        geo = (f"fps=60,{zp}:s={W}x{H}" if WIDE else
+               f"fps=60,crop=1080:1080:420:0,scale=2160:2160:flags=bicubic,{zp}:s=1080x1080")
     grade = "eq=contrast=1.05:saturation=0.9:gamma=0.97,colorbalance=rs=-0.02:bs=0.04:rm=-0.01:bm=0.02,vignette=angle=0.45"
     chain = [f"[{j}:v]{geo},{grade},setsar=1,format=yuv420p[g{si}]"]
     cur = f"g{si}"
@@ -205,22 +266,24 @@ for si, sg in enumerate(segs):
         if "card" in p:
             card = (t0, p)
             continue
+        if not p.get("caption"):  # a shot that plays without a lower third
+            continue
         # Ends with the segment, or stays on while an end card pushes it back.
         t1 = t0 + p["len"] + (extra if (t0, p) == sg["parts"][-1] else 0.5)
         # Lower third: dark box with the orange "changed line" marker; slides in unless it is the
         # very first frame of the clip (the thumbnail must be complete).
-        bx, by, bw, bhh = (24, H - 166, 860, 142) if WIDE else (24, H - 206, W - 48, 170)
+        bx, by, bw, bhh = (sc(24), H - sc(166), sc(860), sc(142)) if WIDE else (24, H - 206, W - 48, 170)
         static = first and t0 == 0
         e = "1" if static else ease(t0 + 0.02, 0.38)
         off = f"-({bw}+40)*(1-{e})"
         chain.append(f"color=c={C['ground']}@0.80:s={bw}x{bhh}:r=60:d={vdur:.4f},format=rgba[lb{si}];"
-                     f"color=c={C['accent']}:s=6x{bhh}:r=60:d={vdur:.4f},format=rgba[la{si}]")
+                     f"color=c={C['accent']}:s={sc(6)}x{bhh}:r=60:d={vdur:.4f},format=rgba[la{si}]")
         en = f"between(t,{t0:.4f},{t1:.4f})"
         ov(f"lb{si}", f"{bx}{off}", by, en)
         ov(f"la{si}", f"{bx}{off}", by, en)
-        capx, capy = bx + 18, by + 16
-        capfs, subfs = (52, 24) if WIDE else (58, 26)
-        suby = capy + (70 if WIDE else 80)
+        capx, capy = bx + sc(18), by + sc(16)
+        capfs, subfs = (sc(52), sc(24)) if WIDE else (58, 26)
+        suby = capy + (sc(70) if WIDE else 80)
         chain[-1] = chain[-1][:-len(f"[{cur}]")] + "," + dt(p["caption"], f"'{capx}{off}'", capy, DISP, capfs,
                                                             C["text"], t0, t1) + f"[{cur}]"
         if p.get("sub"):
@@ -235,7 +298,7 @@ for si, sg in enumerate(segs):
         c0, p = card
         c = p["card"]
         # Push the footage back: blur and darken fade in over 0.45 s.
-        chain.append(f"[{cur}]split[cs{si}][cb{si}];[cb{si}]gblur=sigma=18:enable='gte(t,{c0 - 0.05:.3f})',"
+        chain.append(f"[{cur}]split[cs{si}][cb{si}];[cb{si}]gblur=sigma={18 * K:g}:enable='gte(t,{c0 - 0.05:.3f})',"
                      f"format=yuva420p,fade=t=in:st={c0:.3f}:d=0.45:alpha=1[cbf{si}];"
                      f"[cs{si}][cbf{si}]overlay[cbo{si}];"
                      f"color=c={C['ground']}@0.80:s={W}x{H}:r=60:d={vdur:.4f},format=rgba,"
@@ -243,13 +306,14 @@ for si, sg in enumerate(segs):
         cur = f"cd{si}"
         # Layout: symbol, wordmark, claim, URL, stack, as one centred column.
         if WIDE:
-            SH, WMW, CL, UF, FF, g = 140, 340, 62, 34, 22, (22, 40, 26, 24)
+            SH, WMW, CL, UF, FF = sc(140), sc(340), sc(62), sc(34), sc(22)
+            g = tuple(sc(v) for v in (22, 40, 26, 24))
         else:
             SH, WMW, CL, UF, FF, g = 200, 480, 84, 40, 26, (30, 54, 34, 28)
         SW = round(SH * 198 / 250)
         WMH = round(WMW * 120 / 703)
         col = SH + g[0] + WMH + g[1] + CL + g[2] + UF + g[3] + FF
-        top = (H - col) // 2 - (14 if WIDE else 20)
+        top = (H - col) // 2 - (sc(14) if WIDE else 20)
         sy = top
         wy = sy + SH + g[0]
         cy = wy + WMH + g[1]
@@ -307,21 +371,22 @@ for si in range(1, len(segs)):
                  f":expr='if(gt(X/W,{PE}),B,A)'[x{si}]")
     cur = f"[x{si}]"
 LW = 44
-graph.append(f"color=c=black@0:s={LW}x{H}:r=60:d={TOTAL:.4f},format=rgba,"
-             f"geq=r=254:g='106+130*exp(-pow((X-{LW // 2})/1.6,2))':b='55+150*exp(-pow((X-{LW // 2})/1.6,2))'"
-             f":a='255*min(1,exp(-pow((X-{LW // 2})/2.4,2))+0.32*exp(-pow((X-{LW // 2})/9,2)))',split={len(segs) - 1}"
-             + "".join(f"[ln{si}]" for si in range(1, len(segs))))
-for si in range(1, len(segs)):
-    T = segs[si]["T"]
-    P = f"clip(1-(t-{T:.4f})/{WIPE},0,1)"
-    graph.append(f"{cur}[ln{si}]overlay=x='W*{P}*{P}*(3-2*{P})-{LW // 2}':y=0"
-                 f":enable='between(t,{T:.4f},{T + WIPE:.4f})'[y{si}]")
-    cur = f"[y{si}]"
+if len(segs) > 1:  # one continuous take has no cuts, so no sweep
+    graph.append(f"color=c=black@0:s={LW}x{H}:r=60:d={TOTAL:.4f},format=rgba,"
+                 f"geq=r=254:g='106+130*exp(-pow((X-{LW // 2})/1.6,2))':b='55+150*exp(-pow((X-{LW // 2})/1.6,2))'"
+                 f":a='255*min(1,exp(-pow((X-{LW // 2})/2.4,2))+0.32*exp(-pow((X-{LW // 2})/9,2)))',split={len(segs) - 1}"
+                 + "".join(f"[ln{si}]" for si in range(1, len(segs))))
+    for si in range(1, len(segs)):
+        T = segs[si]["T"]
+        P = f"clip(1-(t-{T:.4f})/{WIPE},0,1)"
+        graph.append(f"{cur}[ln{si}]overlay=x='W*{P}*{P}*(3-2*{P})-{LW // 2}':y=0"
+                     f":enable='between(t,{T:.4f},{T + WIPE:.4f})'[y{si}]")
+        cur = f"[y{si}]"
 graph.append(f"{cur}trim=duration={TOTAL:.4f},format=yuv420p[v]")
 
 fcfile = os.path.join(work, "graph.txt")
 open(fcfile, "w").write(";\n".join(graph))
-cmd = ["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex_script", fcfile, "-map", "[v]", "-map", "[aout]",
+cmd = ["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex_script", fcfile, "-map", "[v]", "-map", AOUT,
        "-c:v", "libx264", "-preset", "slow", "-crf", "17", "-profile:v", "high", "-pix_fmt", "yuv420p", "-r", "60",
        "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2", "-movflags", "+faststart", out]
 subprocess.run(cmd, check=True)

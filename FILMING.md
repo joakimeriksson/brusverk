@@ -115,6 +115,27 @@ and rejected: "The campfire is crap compared to the V8". It only comes back afte
 has been **tuned against a real campfire recording**. Reference recordings for it and other
 realistic sounds are being collected into `target/refs/` (REPORT.md there).
 
+### 4. Jungle commercial (in progress, 2026-10-15)
+
+A friendly clip with no engines. The footage comes from `~/work/jungle`, a small Godot 2D jungle game
+built for it and meant to grow into a platformer. Every sound in it is Brusverk running live, music
+included (`jungle_music`). It is filmed with the movie maker (`JG_SCENE=commercial tools/capture.sh`):
+a 1280x720 take and a separate native 1080x1080 take, plus `out/commercial_events.csv` for timing.
+The branded cut is `design.py` with `{mode}` footage and `"continuous_audio": true`, so one unbroken
+take keeps its sound across caption changes.
+
+| t | Scene | Lower third (caption / code line) |
+|---|---|---|
+| 0-3 | Dawn jungle, howlers, the explorer sets off | Every sound here is synthesized live. / `SoundGenerator.create("jungle")` |
+| 3-7 | Vine swing: yell, creak, whoosh | `vine.set_input("swing", speed)` |
+| 7-11 | Gem chain climbing the scale, a macaw | `treasure.set_input("combo", n)` |
+| 11-15 | Crocodile pond: hop the heads, jaws snap, bellow | `crocodile.trigger()` |
+| 15-21 | Boulder chase, the music rises to Chase | Even the music. / `music.set_input("intensity", 1.0)` |
+| 21-24 | Night pond: the music calms, frogs, fireflies | |
+| 24-28 | End card | Game sound without sound files. |
+
+Framing rule: the explorer walks above the lower third (feet at about y 480 wide, y 720 square).
+
 ### 3. Seed roulette (proposed, not built)
 
 SFX presets: same preset, seeds 0..N, about 2 s each, with the seed number large on screen.
