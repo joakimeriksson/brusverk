@@ -246,8 +246,18 @@ impl Singer {
     /// A bird of species `index` (into [`SPECIES`]); `seed` makes the individual.
     pub fn new(index: usize, seed: u32, sr: f32) -> Self {
         let index = index.min(SPECIES.len() - 1);
+        Self::build(SPECIES[index], index, seed, sr)
+    }
+
+    /// A singer of a species that is not in [`SPECIES`] (the primates' calls, sung by the same
+    /// voice); [`Singer::species`] reports `usize::MAX`, and [`Singer::set_species`] must not be
+    /// used on it.
+    pub fn with_species(sp: &'static Species, seed: u32, sr: f32) -> Self {
+        Self::build(sp, usize::MAX, seed, sr)
+    }
+
+    fn build(sp: &'static Species, index: usize, seed: u32, sr: f32) -> Self {
         let mut rng = Rng::new(mix_seed(seed));
-        let sp = SPECIES[index];
         let own_pitch = sp.var.individual * gauss(&mut rng) * 0.35;
         let own_tempo = 1.0 + 0.06 * gauss(&mut rng);
         // Start part-way into a rest, so birds created together do not sing together.
@@ -302,6 +312,16 @@ impl Singer {
     /// Whether a song (or its last note) is under way.
     pub fn is_busy(&self) -> bool {
         self.singing || self.notes.iter().any(|n| n.on) || self.modal_awake
+    }
+
+    /// Whether a song is under way (its notes may still be ringing after it).
+    pub fn is_singing(&self) -> bool {
+        self.singing
+    }
+
+    /// Whether the song under way (or the last one) was an alarm or excited call.
+    pub fn is_alarm(&self) -> bool {
+        self.alarm
     }
 
     /// Become a bird of another species (keeps the individual's voice). Best done while idle.
@@ -793,7 +813,7 @@ impl Generator for Bird {
     type P = BirdParams;
     const NAME: &'static str = "bird";
     const CATEGORY: &'static str = "nature";
-    const DOC: &'static str = "One bird of a real species (blackbird, robin, chaffinch, cuckoo, crow, tawny owl…), singing songs transcribed from field recordings, never the same twice; alarm calls when excited.";
+    const DOC: &'static str = "One bird of a real species (blackbird, robin, chaffinch, cuckoo, crow, tawny owl…; macaw, toucan, kookaburra, bellbird, screaming piha, oropendola), singing songs transcribed from field recordings, never the same twice; alarm calls when excited.";
     const INPUTS: &'static [InputSpec] = &[
         InputSpec { name: "activity", default: 0.6, doc: "How often it sings: 0 = silent, 0.6 = as recorded, 1 = eager" },
         InputSpec { name: "distance", default: 0.2, doc: "0 = close by, 1 = far away (quieter, duller, more reverb)" },

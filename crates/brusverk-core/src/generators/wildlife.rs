@@ -44,7 +44,7 @@ fn smooth01(x: f32) -> f32 {
 }
 
 /// Piecewise-linear lookup in a table of (x, y) points sorted by x.
-fn table(points: &[(f32, f32)], x: f32) -> f32 {
+pub(crate) fn table(points: &[(f32, f32)], x: f32) -> f32 {
     let (first, last) = (points[0], points[points.len() - 1]);
     if x <= first.0 {
         return first.1;
@@ -60,25 +60,25 @@ fn table(points: &[(f32, f32)], x: f32) -> f32 {
 
 /// Where a voice sits: distance 0 (close) .. 1 (far) and pan -1 .. 1.
 #[derive(Clone, Copy, Debug, Default)]
-struct Spot {
-    dist: f32,
-    pan: f32,
+pub(crate) struct Spot {
+    pub(crate) dist: f32,
+    pub(crate) pan: f32,
 }
 
 impl Spot {
-    fn random(rng: &mut Rng, near: f32, far: f32) -> Self {
+    pub(crate) fn random(rng: &mut Rng, near: f32, far: f32) -> Self {
         Spot { dist: rng.range(near, far), pan: rng.next_bipolar() }
     }
 
     /// Distance `dist` scaled into a scene whose overall distance is `scene` (0..1, 0.5 neutral).
-    fn effective(&self, scene: f32) -> f32 {
+    pub(crate) fn effective(&self, scene: f32) -> f32 {
         (self.dist * (0.4 + 1.2 * scene) + 0.6 * (scene - 0.5).max(0.0)).clamp(0.0, 1.0)
     }
 }
 
 /// Gain, air/foliage low-pass coefficient and reverb send for a voice at distance `d`.
 #[inline]
-fn distance_cues(d: f32, top_hz: f32, far_hz: f32, sr: f32) -> (f32, f32, f32) {
+pub(crate) fn distance_cues(d: f32, top_hz: f32, far_hz: f32, sr: f32) -> (f32, f32, f32) {
     let gain = 1.0 / (1.0 + 4.0 * d * d + 1.5 * d);
     let lp = hz_coef(top_hz * (far_hz / top_hz).powf(d), sr);
     (gain, lp, 0.15 + 0.85 * d)
@@ -90,7 +90,7 @@ const EAR_LEN: usize = 64;
 /// ear, which is what lets separate voices be heard apart. At width 0 it passes the voice through
 /// untouched, so the mono render is unchanged.
 #[derive(Clone, Copy)]
-struct Ear {
+pub(crate) struct Ear {
     buf: [f32; EAR_LEN],
     pos: usize,
 }
@@ -103,7 +103,7 @@ impl Default for Ear {
 
 /// Left gain, right gain, and the far ear's delay in samples (negative: the left ear is far).
 #[inline]
-fn place(pan: f32, sr: f32) -> (f32, f32, i32) {
+pub(crate) fn place(pan: f32, sr: f32) -> (f32, f32, i32) {
     let (gl, gr) = balance(pan);
     (gl, gr, (pan * 0.0006 * sr).round() as i32)
 }
@@ -120,7 +120,7 @@ impl Ear {
 
     /// Add `y` to the two channels with the gains and delay from [`place`].
     #[inline]
-    fn mix(&mut self, y: f32, (gl, gr, delay): (f32, f32, i32), l: &mut f32, r: &mut f32) {
+    pub(crate) fn mix(&mut self, y: f32, (gl, gr, delay): (f32, f32, i32), l: &mut f32, r: &mut f32) {
         let far = self.far(y, delay.unsigned_abs() as usize);
         if delay >= 0 {
             *l += far * gl;
@@ -146,8 +146,9 @@ fn rest_between(rng: &mut Rng, lo: f32, hi: f32) -> f32 {
 model_params! {
     /// Birds: a chorus of real species, each singer a [`Singer`] of the `bird` generator (songs
     /// transcribed from recordings), drawn from the pool by the species weights and placed at its
-    /// own distance and side. `species/tropical` brings two invented voices (no recordings
-    /// behind them); `night/*` are the voices of the night.
+    /// own distance and side. The rainforest species (macaw, toucan, kookaburra, bellbird,
+    /// screaming piha, oropendola) are transcribed too; `species/tropical` brings two invented
+    /// voices (no recordings behind them); `night/*` are the voices of the night.
     BirdsParams / BirdsParamId {
         voices: "chorus/voices" = 10.0, int(1, 16);
         gaps: "chorus/gaps" = 0.5, UNIT;
@@ -174,20 +175,30 @@ model_params! {
         rt60: "space/rt60_s" = 1.3, lin(0.2, 4.0);
         width: "space/width" = 0.7, UNIT;
         gain: "master/gain" = 1.0, GAIN;
+        macaw: "species/macaw" = 0.0, UNIT;
+        toucan: "species/toucan" = 0.0, UNIT;
+        kookaburra: "species/kookaburra" = 0.0, UNIT;
+        bellbird: "species/bellbird" = 0.0, UNIT;
+        piha: "species/screaming_piha" = 0.0, UNIT;
+        oropendola: "species/oropendola" = 0.0, UNIT;
     }
 }
 
-/// The day species of the pool, in weight order; `species/tropical` is shared by the last two.
-const DAY: [usize; 14] = [0, 1, 2, 3, 4, 5, 6, 7, 9, 12, 10, 13, 14, 15];
+/// The day species of the pool, in weight order; `species/tropical` is shared by the two
+/// invented voices (14, 15); the rainforest species follow.
+const DAY: [usize; 20] = [0, 1, 2, 3, 4, 5, 6, 7, 9, 12, 10, 13, 14, 15, 16, 17, 18, 19, 20, 21];
 const OWL: usize = 8;
 const NIGHTINGALE: usize = 11;
 /// The chorus mixes its singers at this level (a close bird alone peaks near -8 dBFS).
 const CHORUS: f32 = 0.55;
 
 impl BirdsParams {
-    fn weights(&self) -> [f32; 14] {
+    fn weights(&self) -> [f32; 20] {
         let t = self.tropical * 0.5;
-        [self.blackbird, self.robin, self.chaffinch, self.great_tit, self.cuckoo, self.wood_pigeon, self.collared_dove, self.crow, self.sparrow, self.skylark, self.gull, self.woodpecker, t, t]
+        [
+            self.blackbird, self.robin, self.chaffinch, self.great_tit, self.cuckoo, self.wood_pigeon, self.collared_dove, self.crow, self.sparrow, self.skylark, self.gull, self.woodpecker, t, t,
+            self.macaw, self.toucan, self.kookaburra, self.bellbird, self.piha, self.oropendola,
+        ]
     }
 }
 
@@ -215,7 +226,7 @@ pub struct Birds {
 }
 
 impl Birds {
-    fn species_for(weights: &[f32; 14], pick: f32) -> Option<usize> {
+    fn species_for(weights: &[f32; 20], pick: f32) -> Option<usize> {
         let total: f32 = weights.iter().sum();
         if total <= 0.0 {
             return None;
@@ -290,7 +301,7 @@ impl Generator for Birds {
     type P = BirdsParams;
     const NAME: &'static str = "birds";
     const CATEGORY: &'static str = "nature";
-    const DOC: &'static str = "Songbirds: a chorus of real species (blackbird, robin, chaffinch, great tit, cuckoo, doves…) singing transcribed songs with variation and pauses; dawn chorus, day, dusk, and owls and nightingales at night.";
+    const DOC: &'static str = "Songbirds: a chorus of real species (blackbird, robin, chaffinch, great tit, cuckoo, doves…) singing transcribed songs with variation and pauses; dawn chorus, day, dusk, and owls and nightingales at night. \"Tropical\" is a rainforest of macaws, toucans, pihas, bellbirds and oropendolas.";
     const INPUTS: &'static [InputSpec] = &[
         InputSpec { name: "activity", default: 0.5, doc: "How many birds sing and how often: none to a full chorus" },
         InputSpec { name: "time_of_day", default: 0.3, doc: "0 = midnight, 0.25 = 06:00 (dawn chorus), 0.5 = noon, 0.75 = 18:00, 1 = midnight. Night brings owls and nightingales" },
@@ -303,8 +314,9 @@ impl Generator for Birds {
             ("Dawn chorus", BirdsParams { voices: 16.0, gaps: 0.3, distance: 0.55, reverb: 0.45, ..Default::default() }),
             ("Garden", BirdsParams { voices: 7.0, blackbird: 1.0, robin: 0.8, great_tit: 0.8, chaffinch: 0.5, collared_dove: 0.5, wood_pigeon: 0.5, sparrow: 0.7, crow: 0.1, distance: 0.3, reverb: 0.15, rt60: 0.8, ..none }),
             ("Meadow", BirdsParams { voices: 8.0, skylark: 1.0, chaffinch: 0.25, cuckoo: 0.3, crow: 0.2, wood_pigeon: 0.15, great_tit: 0.1, distance: 0.6, reverb: 0.06, rt60: 0.5, ..none }),
-            // Invented voices: there are no tropical recordings behind this preset.
-            ("Tropical", BirdsParams { voices: 12.0, tropical: 1.0, cuckoo: 0.1, wood_pigeon: 0.15, pitch: 0.95, reverb: 0.55, rt60: 2.2, ..none }),
+            // Rainforest species, transcribed from CC0 recordings: macaws and toucans, the
+            // screaming piha's "pee-pee-yo", the bellbird's bonk, oropendolas and a kookaburra.
+            ("Tropical", BirdsParams { voices: 12.0, macaw: 0.6, toucan: 0.5, piha: 0.45, bellbird: 0.35, oropendola: 0.6, kookaburra: 0.25, owl: 0.0, nightingale: 0.0, gaps: 0.45, distance: 0.6, reverb: 0.55, rt60: 2.2, ..none }),
             ("Night woods", BirdsParams { voices: 4.0, owl: 1.0, nightingale: 0.8, gaps: 0.6, reverb: 0.55, rt60: 1.8, ..Default::default() }),
         ]
     }
@@ -369,6 +381,12 @@ model_params! {
         distance: "space/distance" = 0.5, UNIT;
         width: "space/width" = 0.7, UNIT;
         gain: "master/gain" = 1.0, GAIN;
+        trop_level: "tropical/level" = 0.0, UNIT;
+        trop_count: "tropical/count" = 6.0, int(1, 8);
+        trop_burst: "tropical/burst" = 1.0, UNIT;
+        trop_pulse: "tropical/pulse" = 0.6, UNIT;
+        trop_whine: "tropical/whine" = 0.0, UNIT;
+        trop_wall: "tropical/wall" = 0.6, UNIT;
     }
 }
 
@@ -414,6 +432,93 @@ struct Cicada {
     ear: Ear,
 }
 
+// Rainforest cicadas, measured on CC0 recordings (target/refs/jungle):
+//
+// * Burst (Central America, Freesound 812936, zachrau): bursts of 1.2 s (1.0-1.3) every 1.65 s
+//   (1.5-1.8), on and on; a buzz of tymbal clicks at 145 Hz, its energy flat from 2.5 to 6.4 kHz
+//   (peaks at 3.2 and 4-5 kHz, -9 dB at 2.5 kHz, -19 dB at 6.4 kHz) with a second band at 8-10
+//   kHz 17 dB down.
+// * Pulse (Amazon, 410434, felix.blume): short broadband pulses (35-85 ms) every 0.19-0.37 s
+//   (median 0.225 s), now and then a long one of 0.45 s, flat from 4 to 10 kHz and 10 dB down at
+//   2-3 kHz, in phrases of 6-12 s.
+// * Whine (Borneo, 333225, gladkiy): a steady tone near 3.1 kHz with harmonics at 6.2 and 9.3
+//   kHz, held for minutes, with neighbours a few per cent apart beating against it.
+//
+// Behind them the wall: more cicadas than can be told apart, a band of buzz at 3-6 kHz.
+
+const TROP_MAX: usize = 8;
+
+#[derive(Clone, Copy)]
+struct Tropic {
+    /// 0 burst, 1 pulse, 2 whine.
+    kind: u8,
+    /// Fixed 0..1 draw that picks the kind from the weights.
+    pick: f32,
+    spot: Spot,
+    ear: Ear,
+    lp: OnePole,
+    rng: Rng,
+    /// Singing a session (or resting), and the seconds left of it.
+    on: bool,
+    left: f32,
+    /// Seconds into the current burst or pulse, the cycle's length and how long it sounds.
+    t: f32,
+    cycle: f32,
+    sound: f32,
+    level: f32,
+    hz_k: f32,
+    click: f32,
+    click_env: f32,
+    osc: f32,
+    /// Body resonances: two band-passes in a row per band (steep skirts, as recorded).
+    f: [Svf; 6],
+}
+
+impl Tropic {
+    fn new(k: usize, rng: &mut Rng) -> Self {
+        Tropic {
+            kind: 0,
+            pick: (0.13 + 0.618_034 * k as f32).fract(),
+            spot: if k < 2 { Spot::random(rng, 0.1, 0.4) } else { Spot::random(rng, 0.3, 1.0) },
+            ear: Ear::default(),
+            lp: OnePole::default(),
+            rng: Rng::new(mix_seed(0x5C_0300 + k as u32)),
+            on: false,
+            left: rng.range(0.0, 2.0) + 0.4 * k as f32,
+            t: 0.0,
+            cycle: 1.65,
+            sound: 1.2,
+            level: 0.0,
+            hz_k: 1.0 + 0.04 * rng.next_bipolar(),
+            click: rng.next_f32(),
+            click_env: 0.0,
+            osc: 0.0,
+            f: [Svf::default(); 6],
+        }
+    }
+
+    /// The next cycle: a burst, a pulse (sometimes a long one), or a swell of the whine.
+    fn next_cycle(&mut self) {
+        self.t = 0.0;
+        match self.kind {
+            0 => {
+                self.cycle = 1.65 * self.hz_k * (1.0 + 0.04 * self.rng.next_bipolar());
+                self.sound = self.cycle * self.rng.range(0.68, 0.78);
+            }
+            1 => {
+                let long = self.rng.chance(0.08);
+                self.sound = if long { self.rng.range(0.35, 0.5) } else { self.rng.range(0.035, 0.085) };
+                let gap = 0.19 + 0.18 * self.rng.next_f32() * self.rng.next_f32();
+                self.cycle = if long { self.sound + 0.2 } else { gap };
+            }
+            _ => {
+                self.cycle = self.rng.range(4.0, 9.0);
+                self.sound = self.cycle;
+            }
+        }
+    }
+}
+
 pub struct Insects {
     sr: f32,
     rng: Rng,
@@ -426,6 +531,13 @@ pub struct Insects {
     bed_side: [Svf; 2],
     bed_phase: f32,
     bed_swell: SlowNoise,
+    tropics: [Tropic; TROP_MAX],
+    trop_noise: Noise,
+    trop_side: Noise,
+    wall: [Svf; 2],
+    wall_side: [Svf; 2],
+    wall_swell: SlowNoise,
+    wall_click: f32,
 }
 
 impl Insects {
@@ -578,9 +690,148 @@ impl Insects {
                 ci.ear.mix(y, at, &mut left[i], &mut right[i]);
             }
         }
+        if p.trop_level > 0.0 {
+            self.render_tropics(x, p, width, left, right);
+        }
         for (l, r) in left.iter_mut().zip(right.iter_mut()) {
             *l *= p.gain;
             *r *= p.gain;
+        }
+    }
+
+    /// The rainforest cicadas (`tropical/*`): each sings sessions of its own song, and the wall
+    /// of the far ones fills in behind. Runs only when `tropical/level` is above 0.
+    fn render_tropics(&mut self, x: &[f32], p: &InsectsParams, width: f32, left: &mut [f32], right: &mut [f32]) {
+        let (sr, n) = (self.sr, left.len());
+        let dt = n as f32 / sr;
+        let (temp, density, daylight) = (x[0], x[1], x[2]);
+        let heat = 0.5 + 0.5 * smooth01((celsius(temp) - 18.0) / 10.0);
+        let gain = p.trop_level * daylight.max(0.0).sqrt() * heat;
+        let weights = [p.trop_burst, p.trop_pulse, p.trop_whine];
+        let total: f32 = weights.iter().sum();
+        let count = ((p.trop_count * density).ceil() as usize).min(TROP_MAX);
+        let decay = (-1.0 / (0.0006 * sr)).exp();
+        let inv = 1.0 / sr;
+        for (k, c) in self.tropics.iter_mut().enumerate() {
+            // Sessions: sing for a while, rest for a while.
+            c.left -= dt;
+            if c.left <= 0.0 {
+                c.on = !c.on && k < count && total > 0.0 && gain > 1e-4;
+                if c.on {
+                    // The kind the weights give this insect.
+                    let mut acc = 0.0;
+                    for (i, w) in weights.iter().enumerate() {
+                        acc += w / total;
+                        if c.pick < acc && *w > 0.0 {
+                            c.kind = i as u8;
+                            break;
+                        }
+                    }
+                    c.next_cycle();
+                }
+                c.left = match (c.on, c.kind) {
+                    (true, 0) => c.rng.range(15.0, 60.0),
+                    (true, 1) => c.rng.range(6.0, 12.0),
+                    (true, _) => c.rng.range(30.0, 120.0),
+                    (false, 1) => c.rng.range(4.0, 15.0),
+                    (false, _) => c.rng.range(3.0, 20.0),
+                };
+            }
+            let target = if c.on { 1.0 } else { 0.0 };
+            c.level += (target - c.level) * settle(dt, if c.on { 0.8 } else { 0.4 });
+            if c.level * gain < 1e-5 {
+                continue;
+            }
+            let d = c.spot.effective(p.distance);
+            let (g, lp, _) = distance_cues(d, 16000.0, 5000.0, sr);
+            let at = place(c.spot.pan * width, sr);
+            let amp = c.level * gain * g;
+            match c.kind {
+                0 => {
+                    for (j, (hz, res)) in [(3300.0, 0.86), (3300.0, 0.86), (4500.0, 0.84), (4500.0, 0.84), (9000.0, 0.75), (9000.0, 0.75)].into_iter().enumerate() {
+                        c.f[j].set(FilterMode::BandPass, hz * c.hz_k, res, sr);
+                    }
+                }
+                1 => {
+                    c.f[0].set(FilterMode::HighPass, 3200.0 * c.hz_k, 0.2, sr);
+                    c.f[1].set(FilterMode::HighPass, 3200.0 * c.hz_k, 0.2, sr);
+                    c.f[2].set(FilterMode::LowPass, 11000.0, 0.2, sr);
+                }
+                _ => {}
+            }
+            let click_hz = match c.kind {
+                0 => 145.0,
+                1 => 320.0,
+                _ => 160.0,
+            } * c.hz_k;
+            let tone_hz = 3100.0 * c.hz_k;
+            // Envelope of a burst or pulse: its rise and fall (s).
+            let (rise, fall) = match c.kind {
+                0 => (0.08, 0.12),
+                1 => (0.006, 0.02),
+                _ => (1.5, 1.5),
+            };
+            for i in 0..n {
+                c.t += inv;
+                if c.t >= c.cycle {
+                    c.next_cycle();
+                }
+                let e = smooth01(c.t / rise) * smooth01((c.sound - c.t) / fall);
+                // Between its pulses the pulsing cicada keeps a soft buzz going (12-15 dB down).
+                let e = if c.kind == 1 { 0.2 + 0.8 * e } else { e };
+                c.click += click_hz * (1.0 + 0.05 * c.rng.next_bipolar()) * inv;
+                if c.click >= 1.0 {
+                    c.click -= 1.0;
+                    c.click_env = 1.0;
+                }
+                c.click_env *= decay;
+                let y = match c.kind {
+                    0 => {
+                        let z = self.trop_noise.white() * c.click_env;
+                        let (a, b, h) = (c.f[0].tick(z), c.f[2].tick(z), c.f[4].tick(z));
+                        let (a, b, h) = (c.f[1].tick(a), c.f[3].tick(b), c.f[5].tick(h));
+                        (0.5 * a + 0.5 * b + 0.14 * h) * 0.55
+                    }
+                    1 => {
+                        let z = self.trop_noise.white() * (0.4 + 0.6 * c.click_env);
+                        let z = c.f[0].tick(z);
+                        let z = c.f[1].tick(z);
+                        c.f[2].tick(z) * 0.7
+                    }
+                    _ => {
+                        // The whine: a tone and its harmonics, with the tymbal's buzz on it.
+                        c.osc = (c.osc + tone_hz * inv).fract();
+                        let th = TAU * c.osc;
+                        let am = 0.75 + 0.25 * c.click_env;
+                        (th.sin() + 0.45 * (2.0 * th).sin() + 0.2 * (3.0 * th).sin()) * am * 0.1
+                    }
+                };
+                let y = c.lp.lp(y * e * amp, lp);
+                c.ear.mix(y, at, &mut left[i], &mut right[i]);
+            }
+        }
+        // The wall: the far chorus, a buzzing band at 3-6 kHz that swells slowly.
+        let wall = p.trop_wall * gain * density * 0.03 * (1.0 + 0.35 * self.wall_swell.advance(0.1, dt));
+        if wall > 1e-5 {
+            for f in self.wall.iter_mut().chain(self.wall_side.iter_mut()) {
+                f.set(FilterMode::BandPass, 4200.0, 0.6, sr);
+            }
+            let phi = width * core::f32::consts::FRAC_PI_4;
+            let (cm, cs) = (phi.cos(), phi.sin());
+            for i in 0..n {
+                self.wall_click = (self.wall_click + 145.0 * inv).fract();
+                let am = 0.7 + 0.3 * (TAU * self.wall_click).sin();
+                let m = self.wall[0].tick(self.trop_noise.white());
+                let m = self.wall[1].tick(m) * am * wall;
+                let s = if width > 0.0 {
+                    let s = self.wall_side[0].tick(self.trop_side.white());
+                    self.wall_side[1].tick(s) * am * wall
+                } else {
+                    0.0
+                };
+                left[i] += m * cm + s * cs;
+                right[i] += m * cm - s * cs;
+            }
         }
     }
 }
@@ -595,7 +846,7 @@ impl Generator for Insects {
     type P = InsectsParams;
     const NAME: &'static str = "insects";
     const CATEGORY: &'static str = "nature";
-    const DOC: &'static str = "Crickets at night and cicadas by day; the cricket chirp rate follows the temperature (Dolbear's law).";
+    const DOC: &'static str = "Crickets at night and cicadas by day; the cricket chirp rate follows the temperature (Dolbear's law). `tropical/*` adds the rainforest cicada wall (bursting, pulsing and whining cicadas, by day).";
     const INPUTS: &'static [InputSpec] = &[
         InputSpec { name: "temperature", default: 0.5, doc: "0 = 10 C (slow, faltering) .. 1 = 35 C; Celsius = 10 + 25 x. Chirps per minute = 7.2 C - 32" },
         InputSpec { name: "density", default: 0.6, doc: "How many insects: a few to a whole field" },
@@ -611,6 +862,13 @@ impl Generator for Insects {
             ("Katydids", InsectsParams { cricket_hz: 9300.0, pulses: 8.0, pulse_ms: 3.5, rate: 4.0, crickets: 5.0, sync: 0.3, ..Default::default() }),
             ("Cicada summer", InsectsParams { cicada_level: 1.0, cricket_level: 0.4, chorus: 0.2, swell: 12.0, ..Default::default() }),
             ("Lone cricket", InsectsParams { crickets: 1.0, chorus: 0.0, distance: 0.2, cicada_level: 0.0, cricket_level: 1.0, ..Default::default() }),
+            // The rainforest by day (daylight up): the cicada wall of bursting and pulsing
+            // cicadas (Central America, Amazon), with a few crickets.
+            ("Rainforest day", InsectsParams { trop_level: 1.0, trop_count: 6.0, trop_burst: 1.0, trop_pulse: 0.7, trop_wall: 0.7, cicada_level: 0.0, cricket_level: 0.25, chorus: 0.2, ..Default::default() }),
+            // Borneo: the whining cicadas, a steady 3.1 kHz chorus.
+            ("Asian rainforest", InsectsParams { trop_level: 1.0, trop_count: 6.0, trop_burst: 0.15, trop_pulse: 0.0, trop_whine: 1.0, trop_wall: 0.5, cicada_level: 0.0, cricket_level: 0.25, chorus: 0.2, ..Default::default() }),
+            // The rainforest at night (daylight 0): katydids and crickets in many voices.
+            ("Rainforest night", InsectsParams { cricket_hz: 6200.0, crickets: 14.0, pulses: 3.0, pulse_ms: 8.0, rate: 2.2, sync: 0.1, chorus: 0.7, cicada_level: 0.0, ..Default::default() }),
         ]
     }
 
@@ -654,6 +912,16 @@ impl Generator for Insects {
             bed_side: [Svf::default(); 2],
             bed_phase: 0.0,
             bed_swell: SlowNoise::new(0x5C_0004),
+            tropics: {
+                let mut r = Rng::new(0x5C_0200);
+                core::array::from_fn(|k| Tropic::new(k, &mut r))
+            },
+            trop_noise: Noise::new(0x5C_0201),
+            trop_side: Noise::new(0x5C_0202),
+            wall: [Svf::default(); 2],
+            wall_side: [Svf::default(); 2],
+            wall_swell: SlowNoise::new(0x5C_0203),
+            wall_click: 0.0,
         }
     }
 
@@ -689,6 +957,15 @@ model_params! {
         reverb: "space/reverb" = 0.25, UNIT;
         width: "space/width" = 0.7, UNIT;
         gain: "master/gain" = 1.0, GAIN;
+        coqui: "species/coqui" = 0.0, UNIT;
+        tink: "species/tink_frog" = 0.0, UNIT;
+        whistle: "species/whistle_frog" = 0.0, UNIT;
+    }
+}
+
+impl FrogsParams {
+    fn weights(&self) -> [f32; 8] {
+        [self.treefrog, self.bullfrog, self.chorus_frog, self.toad, self.woodfrog, self.coqui, self.tink, self.whistle]
     }
 }
 
@@ -699,9 +976,12 @@ enum FrogKind {
     Chorus,
     Toad,
     Wood,
+    Coqui,
+    Tink,
+    Whistle,
 }
 
-const FROG_KINDS: [FrogKind; 5] = [FrogKind::Tree, FrogKind::Bull, FrogKind::Chorus, FrogKind::Toad, FrogKind::Wood];
+const FROG_KINDS: [FrogKind; 8] = [FrogKind::Tree, FrogKind::Bull, FrogKind::Chorus, FrogKind::Toad, FrogKind::Wood, FrogKind::Coqui, FrogKind::Tink, FrogKind::Whistle];
 
 /// How one kind of frog calls.
 struct Call {
@@ -722,6 +1002,10 @@ struct Call {
     /// Irregularity of the pulses (wood frogs cluck).
     rough: f32,
     level: f32,
+    /// A whistled call (the rainforest frogs): a pure tone at `f1` times each note's shift,
+    /// gliding by `glide[note]` (a fraction) early in the note, instead of a pulse train.
+    tonal: bool,
+    glide: &'static [f32],
 }
 
 impl FrogKind {
@@ -743,6 +1027,8 @@ impl FrogKind {
                 rel: 0.35,
                 rough: 0.05,
                 level: 1.0,
+                tonal: false,
+                glide: &[],
             },
             // Bullfrog: a deep "rumm", throbbing, a few in a row.
             FrogKind::Bull => Call {
@@ -760,6 +1046,8 @@ impl FrogKind {
                 rel: 0.2,
                 rough: 0.08,
                 level: 2.6,
+                tonal: false,
+                glide: &[],
             },
             // Chorus frog: a rising comb-like "crreeek" of pulse groups near 3 kHz.
             FrogKind::Chorus => Call {
@@ -777,6 +1065,8 @@ impl FrogKind {
                 rel: 0.1,
                 rough: 0.03,
                 level: 0.7,
+                tonal: false,
+                glide: &[],
             },
             // Toad: a long, even trill.
             FrogKind::Toad => Call {
@@ -794,6 +1084,8 @@ impl FrogKind {
                 rel: 0.05,
                 rough: 0.02,
                 level: 0.8,
+                tonal: false,
+                glide: &[],
             },
             // Wood frog: short duck-like clucks in little runs.
             FrogKind::Wood => Call {
@@ -811,6 +1103,69 @@ impl FrogKind {
                 rel: 0.4,
                 rough: 0.5,
                 level: 1.0,
+                tonal: false,
+                glide: &[],
+            },
+            // Coqui (Eleutherodactylus coqui), from Freesound 191524, 858209 and 341824: "ko",
+            // a flat 1.5 kHz whistle of 0.13 s, then 0.14 s later "KEE", 1.75-2 times higher
+            // (2.6 -> 3.05 kHz), rising quickly and held, 0.17-0.4 s. Every 1.5-3 s, all night.
+            FrogKind::Coqui => Call {
+                f1: 1500.0,
+                f2: 0.0,
+                g1: 1.0,
+                g2: 0.0,
+                pulse_hz: 0.0,
+                notes: &[(0.13, 0.14, 1.0), (0.24, 0.0, 1.6)],
+                group_hz: 0.0,
+                period: (1.6, 3.0),
+                bout: (10, 40),
+                rest: (3.0, 10.0),
+                att: 0.12,
+                rel: 0.3,
+                rough: 0.0,
+                level: 0.5,
+                tonal: true,
+                glide: &[-0.02, 0.17],
+            },
+            // A rainforest "tink" frog (French Guiana, Freesound 868995): a short 2 kHz whistle
+            // of 50-120 ms, slightly falling, about once a second per frog.
+            FrogKind::Tink => Call {
+                f1: 2000.0,
+                f2: 0.0,
+                g1: 1.0,
+                g2: 0.0,
+                pulse_hz: 0.0,
+                notes: &[(0.07, 0.0, 1.0)],
+                group_hz: 0.0,
+                period: (0.5, 1.1),
+                bout: (8, 30),
+                rest: (2.0, 8.0),
+                att: 0.15,
+                rel: 0.5,
+                rough: 0.0,
+                level: 0.4,
+                tonal: true,
+                glide: &[-0.04],
+            },
+            // A high whistling tree frog (868995): 0.1-0.2 s notes at 3.2-3.9 kHz, rising a
+            // little, overlapping in a dense band.
+            FrogKind::Whistle => Call {
+                f1: 3500.0,
+                f2: 0.0,
+                g1: 1.0,
+                g2: 0.0,
+                pulse_hz: 0.0,
+                notes: &[(0.15, 0.0, 1.0)],
+                group_hz: 0.0,
+                period: (0.6, 1.3),
+                bout: (6, 20),
+                rest: (2.0, 6.0),
+                att: 0.2,
+                rel: 0.4,
+                rough: 0.0,
+                level: 0.3,
+                tonal: true,
+                glide: &[0.05],
             },
         }
     }
@@ -837,6 +1192,8 @@ struct Frog {
     in_call: bool,
     ring: f32,
     awake: bool,
+    /// Phase of a whistled call (cycles).
+    tone: f32,
 }
 
 pub struct Frogs {
@@ -849,7 +1206,7 @@ pub struct Frogs {
 }
 
 impl Frogs {
-    fn kind_for(weights: &[f32; 5], pick: f32) -> Option<FrogKind> {
+    fn kind_for(weights: &[f32; 8], pick: f32) -> Option<FrogKind> {
         let total: f32 = weights.iter().sum();
         if total <= 0.0 {
             return None;
@@ -871,7 +1228,7 @@ impl Frogs {
         let (activity, temp) = (x[0], x[1]);
         // Warm frogs call faster and their pulses run faster.
         let warm = 0.75 + 0.5 * temp;
-        let weights = [p.treefrog, p.bullfrog, p.chorus_frog, p.toad, p.woodfrog];
+        let weights = p.weights();
         // The chorus comes in waves: one starts, the others join, then it dies down.
         let mood = 0.5 + 0.5 * self.mood.advance(0.05, dt);
         let calling = p.frogs * activity * (0.6 + 0.6 * mood);
@@ -922,10 +1279,17 @@ impl Frogs {
             }
             // Where in the call we are: this note's envelope at the block's start and end.
             let (mut e0, mut e1, mut shift) = (0.0, 0.0, 1.0);
+            // A whistled note's glide at the block's start and end (pitch factors).
+            let (mut b0, mut b1) = (1.0, 1.0);
             if f.in_call {
                 let (dur, gap, s) = call.notes[f.note.min(call.notes.len() - 1)];
                 let dur = dur / warm.sqrt();
                 shift = s;
+                if call.tonal {
+                    let gl = call.glide.get(f.note).copied().unwrap_or(0.0);
+                    b0 = 1.0 + gl * smooth01(2.5 * f.note_t / dur);
+                    b1 = 1.0 + gl * smooth01(2.5 * (f.note_t + dt) / dur);
+                }
                 let env = |t: f32| {
                     let u = t / dur;
                     if !(0.0..1.0).contains(&u) {
@@ -952,6 +1316,27 @@ impl Frogs {
                 f.ring -= dt;
             }
             let scale = p.throat * f.size;
+            if call.tonal {
+                // A whistle: a near-pure tone (2nd harmonic 26 dB down) with a breath of noise.
+                let d = f.spot.effective(p.distance);
+                let (g, lp, sendk) = distance_cues(d, 14000.0, 3000.0, sr);
+                let at = place(f.spot.pan * width, sr);
+                let amp = call.level * g;
+                let hz = call.f1 / scale * shift;
+                let (mut e, de) = (e0, (e1 - e0) / n as f32);
+                let (mut b, db) = (b0, (b1 - b0) / n as f32);
+                for i in 0..n {
+                    e += de;
+                    b += db;
+                    f.tone = (f.tone + (hz * b / sr).min(0.45)).fract();
+                    let th = TAU * f.tone;
+                    let z = th.sin() + 0.05 * (2.0 * th).sin() + 0.008 * self.noise.white();
+                    let y = f.lp.lp(z * e, lp) * amp;
+                    f.ear.mix(y, at, &mut left[i], &mut right[i]);
+                    send[i] += y * sendk * space;
+                }
+                continue;
+            }
             for (a, b) in f.f1.iter_mut().zip(f.f2.iter_mut()) {
                 a.set(FilterMode::BandPass, call.f1 / scale * shift, res, sr);
                 b.set(FilterMode::BandPass, call.f2 / scale * shift, res, sr);
@@ -1000,7 +1385,7 @@ impl Generator for Frogs {
     type P = FrogsParams;
     const NAME: &'static str = "frogs";
     const CATEGORY: &'static str = "nature";
-    const DOC: &'static str = "A pond chorus: tree frogs, bullfrogs, chorus frogs, toads and wood frogs calling in bouts and taking turns.";
+    const DOC: &'static str = "A pond chorus: tree frogs, bullfrogs, chorus frogs, toads and wood frogs calling in bouts and taking turns; coquis and whistling rainforest frogs.";
     const INPUTS: &'static [InputSpec] = &[
         InputSpec { name: "activity", default: 0.6, doc: "Silent pond to full chorus" },
         InputSpec { name: "temperature", default: 0.5, doc: "Cold and slow to warm and fast (calls and pulses speed up)" },
@@ -1013,15 +1398,17 @@ impl Generator for Frogs {
             ("Bullfrogs", FrogsParams { frogs: 4.0, treefrog: 0.0, bullfrog: 1.0, chorus_frog: 0.0, reverb: 0.35, ..Default::default() }),
             ("Spring marsh", FrogsParams { frogs: 12.0, treefrog: 0.2, bullfrog: 0.0, chorus_frog: 1.0, toad: 0.2, woodfrog: 0.5, distance: 0.6, ..Default::default() }),
             ("Toads", FrogsParams { frogs: 4.0, treefrog: 0.0, bullfrog: 0.0, chorus_frog: 0.0, toad: 1.0, ..Default::default() }),
+            // Puerto Rico's coqui: "ko-KEE", the second note nearly an octave up, all night.
+            ("Coqui", FrogsParams { frogs: 10.0, treefrog: 0.0, bullfrog: 0.0, chorus_frog: 0.0, coqui: 1.0, turns: 0.85, reverb: 0.35, ..Default::default() }),
+            // An Amazon night (French Guiana): "tink" frogs near 2 kHz, high whistling tree frogs
+            // at 3.2-3.9 kHz, and a few pulsed tree frogs.
+            ("Rainforest", FrogsParams { frogs: 12.0, treefrog: 0.25, bullfrog: 0.0, chorus_frog: 0.0, tink: 1.0, whistle: 0.9, turns: 0.4, distance: 0.6, reverb: 0.45, ..Default::default() }),
         ]
     }
 
     fn new(sr: f32) -> Self {
         let mut rng = Rng::new(0x5D_0001);
-        let weights = {
-            let d = FrogsParams::default();
-            [d.treefrog, d.bullfrog, d.chorus_frog, d.toad, d.woodfrog]
-        };
+        let weights = FrogsParams::default().weights();
         let frogs = core::array::from_fn(|k| {
             let pick = (0.21 + 0.618_034 * k as f32).fract();
             let spot = if k < 2 { Spot::random(&mut rng, 0.0, 0.3) } else { Spot::random(&mut rng, 0.2, 1.0) };
@@ -1045,6 +1432,7 @@ impl Generator for Frogs {
                 in_call: false,
                 ring: 0.0,
                 awake: false,
+                tone: 0.0,
             }
         });
         Frogs { sr, frogs, noise: Noise::new(0x5D_0002), since_onset: 1.0, mood: SlowNoise::new(0x5D_0003), reverb: Reverb::new(sr) }

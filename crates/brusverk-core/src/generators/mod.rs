@@ -4,13 +4,22 @@
 //! [`Model`] so bindings can treat native and file-defined models identically.
 
 pub mod ambient;
+pub mod animals;
 pub mod birdsong;
 pub mod foley;
+pub mod landscape;
 pub mod fx;
+pub mod instruments;
+pub mod jungle;
+pub mod jungle_creatures;
+pub mod jungle_kit;
+pub mod music;
 pub mod machines;
 pub mod materials;
 pub mod nature;
 pub mod piston;
+pub mod platformer;
+pub mod primates;
 pub mod sport;
 pub mod ui;
 pub mod vehicles;
@@ -146,4 +155,53 @@ registry!(
     water::Underwater,
     water::Drip,
     water::Pour,
+    primates::Primates,
+    jungle::Jungle,
+    animals::wolf::WolfHowl,
+    animals::wolf::WolfYip,
+    animals::wolf::WolfPack,
+    animals::horse::Horse,
+    animals::horse::HorseWhinny,
+    animals::horse::HorseSnort,
+    animals::horse::HorseBlow,
+    animals::insects::InsectBuzz,
+    animals::insects::InsectSwarm,
+    animals::bats::BatColony,
+    animals::snake::Snake,
+    animals::big::ElephantTrumpet,
+    animals::big::WhaleSong,
+    animals::big::HyenaWhoop,
+    landscape::Waterfall,
+    landscape::Cave,
+    landscape::LakeIce,
+    landscape::Glacier,
+    landscape::Icicle,
+    landscape::Lava,
+    landscape::Eruption,
+    landscape::Desert,
+    landscape::Swamp,
+    landscape::Geyser,
+    landscape::Rockslide,
+    jungle_kit::Treasure,
+    jungle_kit::JungleSting,
+    jungle_kit::JungleUi,
+    music::JungleMusic,
+    platformer::Vine,
+    platformer::ExplorerVoice,
+    platformer::RopeBridge,
+    platformer::Boulder,
+    platformer::StoneDoor,
+    platformer::PressurePlate,
+    platformer::DartTrap,
+    platformer::Spikes,
+    platformer::Collapse,
+    platformer::Bush,
+    platformer::Quicksand,
+    platformer::Mushroom,
+    platformer::Climb,
+    jungle_creatures::crocodile::Crocodile,
+    jungle_creatures::jaguar::Jaguar,
+    jungle_creatures::parrot::Parrot,
+    jungle_creatures::parrot::Toucan,
+    jungle_creatures::piranha::Piranha,
 );

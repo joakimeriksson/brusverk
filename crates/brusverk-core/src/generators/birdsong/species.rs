@@ -158,33 +158,33 @@ pub struct Species {
 // Helpers for writing the tables.
 // ---------------------------------------------------------------------------------------------
 
-const fn syl(dur: f32, keys: &'static [Key], timbre: u8) -> Syllable {
+pub(crate) const fn syl(dur: f32, keys: &'static [Key], timbre: u8) -> Syllable {
     Syllable { dur, keys, keys2: &[], timbre }
 }
 
-const fn duet(dur: f32, keys: &'static [Key], keys2: &'static [Key], timbre: u8) -> Syllable {
+pub(crate) const fn duet(dur: f32, keys: &'static [Key], keys2: &'static [Key], timbre: u8) -> Syllable {
     Syllable { dur, keys, keys2, timbre }
 }
 
 /// A phrase repeated `reps` times at `period` (constant), then `gap` of silence.
-const fn rep(unit: &'static [(u8, f32)], reps: (u8, u8), period: (f32, f32), gap: f32) -> Phrase {
+pub(crate) const fn rep(unit: &'static [(u8, f32)], reps: (u8, u8), period: (f32, f32), gap: f32) -> Phrase {
     Phrase { unit, reps, period, drift: 0.0, swell: 1.0, gap }
 }
 
 /// A single unit, sung once.
-const fn once(unit: &'static [(u8, f32)], gap: f32) -> Phrase {
+pub(crate) const fn once(unit: &'static [(u8, f32)], gap: f32) -> Phrase {
     Phrase { unit, reps: (1, 1), period: (0.0, 0.0), drift: 0.0, swell: 1.0, gap }
 }
 
-const fn tone(harm: [f32; 3]) -> Timbre {
+pub(crate) const fn tone(harm: [f32; 3]) -> Timbre {
     Timbre { harm, ..Timbre::PURE }
 }
 
-const fn slot(phrases: &'static [u8], p: f32) -> Slot {
+pub(crate) const fn slot(phrases: &'static [u8], p: f32) -> Slot {
     Slot { phrases, p }
 }
 
-const fn song(slots: &'static [Slot], laps: (u8, u8), weight: f32) -> Song {
+pub(crate) const fn song(slots: &'static [Slot], laps: (u8, u8), weight: f32) -> Song {
     Song { slots, laps, weight }
 }
 
@@ -1040,16 +1040,308 @@ pub const TROPICAL_BABBLER: Species = Species {
     hours: Hours::Day,
 };
 
+// =============================================================================================
+// Rainforest birds, transcribed from CC0 recordings (target/refs/jungle/SOURCES.tsv)
+// =============================================================================================
+
+// ---------------------------------------------------------------------------------------------
+// Macaw (Ara sp.)
+// ---------------------------------------------------------------------------------------------
+// Transcribed from Freesound 504988 (felix.blume, a macaw screaming in a park) and 426274
+// (marc.om, macaws at dawn, Goias). A squawk is 0.2-0.33 s of harsh, broadband sound in two
+// parts: a rough, chaotic onset on a low fundamental near 235 Hz (energy in harmonics 4-7,
+// 1-1.6 kHz) for about 0.1 s, then a register break to a clearer series that arches 530 -> 620
+// -> 830 Hz and falls away. The spectral envelope peaks at 1.6 kHz, with more at 2.9-4 kHz
+// (-6..-11 dB) and 6.6 kHz (-20 dB); energy reaches 8 kHz. Squawks come singly or in pairs 0.35-
+// 0.5 s apart, 1-2.5 s between them in a calling flock (median 1.0-2.0 s).
+
+const MACAW_FORMANTS: &[(f32, f32, f32)] = &[(1600.0, 900.0, 1.0), (3300.0, 1200.0, 0.5), (4100.0, 1000.0, 0.45), (6600.0, 1500.0, 0.12)];
+
+const MACAW_SYL: &[Syllable] = &[
+    // 0: the rough onset, a chaotic low voice.
+    syl(0.12, &[(0.0, 230.0, 0.0), (0.15, 235.0, 0.5), (0.7, 245.0, 0.6), (1.0, 280.0, 0.3)], 0),
+    // 1: the clear arch after the register break.
+    syl(0.19, &[(0.0, 520.0, 0.0), (0.08, 530.0, 0.75), (0.45, 600.0, 0.85), (0.56, 780.0, 1.0), (0.8, 830.0, 1.0), (0.93, 720.0, 0.6), (1.0, 600.0, 0.0)], 1),
+    // 2: a short flight squawk.
+    syl(0.12, &[(0.0, 420.0, 0.0), (0.15, 470.0, 0.7), (0.5, 600.0, 0.8), (0.85, 520.0, 0.5), (1.0, 470.0, 0.0)], 0),
+];
+
+pub const MACAW: Species = Species {
+    name: "Macaw",
+    latin: "Ara sp.",
+    invented: false,
+    syllables: MACAW_SYL,
+    timbres: &[
+        Timbre { noise: 0.35, band: 1.0, rough: 0.85, formants: MACAW_FORMANTS, ..Timbre::PURE },
+        Timbre { noise: 0.15, band: 1.0, rough: 0.35, formants: MACAW_FORMANTS, ..Timbre::PURE },
+    ],
+    phrases: &[
+        // The squawk: onset and arch, legato; repeated as a pair or three.
+        Phrase { unit: &[(0, 0.0), (1, 0.105)], reps: (1, 3), period: (0.45, 0.42), drift: 0.0, swell: 0.9, gap: 0.0 },
+        rep(&[(2, 0.0)], (1, 2), (0.35, 0.33), 0.0),
+        // Alarm: a fast run of squawks.
+        Phrase { unit: &[(0, 0.0), (1, 0.105)], reps: (4, 8), period: (0.32, 0.29), drift: 0.03, swell: 1.0, gap: 0.0 },
+    ],
+    songs: &[song(&[slot(&[0], 1.0)], (1, 1), 1.0), song(&[slot(&[1], 1.0), slot(&[0], 0.4)], (1, 1), 0.5)],
+    alarm: &[song(&[slot(&[2], 1.0)], (1, 1), 1.0)],
+    pause: (1.6, 0.5),
+    alarm_pause: (0.8, 0.4),
+    bout: (4, 12),
+    bout_pause: (20.0, 0.6),
+    repeat: 0.5,
+    var: Variation { pitch: 0.05, tempo: 0.08, note: 0.03, individual: 0.15 },
+    micro: Micro { rate: 40.0, cents: 30.0, flutter: 2.0 },
+    level: 1.0,
+    hours: Hours::Day,
+};
+
+// ---------------------------------------------------------------------------------------------
+// Keel-billed toucan (Ramphastos sulfuratus)
+// ---------------------------------------------------------------------------------------------
+// Transcribed from Freesound 812932 and 812935 (zachrau, toucans calling) with 845715
+// (TheKingOfGeeks360, keel-billed toucan, close). The frog-like croak "kreek": 0.15-0.35 s on a
+// fundamental that falls 1.72 -> 1.47 kHz, the 2nd harmonic as strong as the fundamental, the
+// 3rd 15-30 dB down; rough, with irregular fast AM (2.7-4.4 dB rms at 60-150 Hz) and FM (50-210
+// cents rms near 50 Hz) that make it croak. Croaks come every 0.65 s (0.24-1.4 s) in long runs,
+// sometimes doubled 0.2 s apart. Close by (845715) the croak is a broadband pulse train, 1.2-5
+// kHz with peaks near 1.6, 3 and 4.5 kHz.
+
+const TOUCAN_SYL: &[Syllable] = &[
+    // 0: the falling croak with a hook at its end; 1: a short U-shaped one.
+    syl(0.3, &[(0.0, 1800.0, 0.0), (0.06, 1760.0, 0.85), (0.3, 1680.0, 1.0), (0.7, 1520.0, 0.9), (0.85, 1480.0, 0.8), (0.93, 1600.0, 0.6), (1.0, 1550.0, 0.0)], 0),
+    syl(0.2, &[(0.0, 1580.0, 0.0), (0.1, 1550.0, 0.8), (0.5, 1420.0, 0.8), (0.85, 1600.0, 0.7), (1.0, 1560.0, 0.0)], 0),
+    // 2: the close, broadband croak (alarm).
+    syl(0.24, &[(0.0, 380.0, 0.0), (0.08, 400.0, 0.9), (0.5, 400.0, 1.0), (0.85, 380.0, 0.7), (1.0, 360.0, 0.0)], 1),
+];
+
+pub const TOUCAN: Species = Species {
+    name: "Toucan",
+    latin: "Ramphastos sulfuratus",
+    invented: false,
+    syllables: TOUCAN_SYL,
+    timbres: &[
+        Timbre { harm: [0.9, 0.02, 0.0], am: (95.0, 0.3), noise: 0.05, band: 0.8, rough: 0.1, wobble: 1.0, ..Timbre::PURE },
+        Timbre { am: (100.0, 0.75), noise: 0.3, band: 1.2, rough: 0.5, formants: &[(1600.0, 600.0, 1.0), (3000.0, 900.0, 0.8), (4500.0, 1000.0, 0.5)], ..Timbre::PURE },
+    ],
+    phrases: &[
+        Phrase { unit: &[(0, 0.0)], reps: (4, 12), period: (0.66, 0.62), drift: -0.03, swell: 0.9, gap: 0.0 },
+        rep(&[(1, 0.0), (0, 0.21)], (1, 3), (0.9, 0.85), 0.0),
+        rep(&[(2, 0.0)], (3, 6), (0.6, 0.55), 0.0),
+    ],
+    songs: &[song(&[slot(&[0], 1.0), slot(&[1], 0.4), slot(&[0], 0.5)], (1, 1), 1.0)],
+    alarm: &[song(&[slot(&[2], 1.0)], (1, 1), 1.0)],
+    pause: (4.0, 0.5),
+    alarm_pause: (1.0, 0.4),
+    bout: (0, 0),
+    bout_pause: (0.0, 0.0),
+    repeat: 0.5,
+    var: Variation { pitch: 0.03, tempo: 0.06, note: 0.02, individual: 0.08 },
+    micro: Micro { rate: 50.0, cents: 45.0, flutter: 2.0 },
+    level: 0.9,
+    hours: Hours::Day,
+};
+
+// ---------------------------------------------------------------------------------------------
+// Laughing kookaburra (Dacelo novaeguineae)
+// ---------------------------------------------------------------------------------------------
+// Transcribed from Freesound 427327 (Sassaby), with 662080 (Rimmer), 524643 (Ninjanan) and
+// 61510 (visionari1). The laugh is a run of short arched notes on a 650-830 Hz fundamental
+// whose 3rd harmonic (2.4 kHz) is strongest (2nd -10 dB, 1st -27 dB, 4th-5th -17 dB): a quiet
+// chuckle of 45-50 ms notes every 0.12 s, a rising run of 60-75 ms notes every 0.115-0.125 s,
+// the loud "ha-ha-ha" of 80-100 ms notes every 0.16 s at the top (820 Hz), then a slower
+// rolling "hoo-hoo" of 130-150 ms notes every 0.19-0.22 s, falling to 700 Hz. A laugh lasts
+// 5-10 s; between laughs the birds are quiet for a long while.
+
+const KOOKABURRA_FORMANTS: &[(f32, f32, f32)] = &[(2400.0, 600.0, 1.0), (1600.0, 400.0, 0.4), (4100.0, 800.0, 0.2)];
+
+const KOOKABURRA_SYL: &[Syllable] = &[
+    // 0: chuckle "kook".
+    syl(0.048, &[(0.0, 560.0, 0.0), (0.2, 610.0, 0.4), (0.6, 630.0, 0.45), (1.0, 580.0, 0.0)], 1),
+    // 1: rising run note.
+    syl(0.068, &[(0.0, 600.0, 0.0), (0.2, 660.0, 0.65), (0.55, 690.0, 0.7), (1.0, 620.0, 0.0)], 1),
+    // 2: the loud "ha", arched.
+    syl(0.09, &[(0.0, 720.0, 0.0), (0.15, 790.0, 0.85), (0.5, 825.0, 1.0), (0.85, 780.0, 0.75), (1.0, 700.0, 0.0)], 0),
+    // 3: the rolling "hoo".
+    syl(0.14, &[(0.0, 650.0, 0.0), (0.12, 760.0, 0.7), (0.45, 795.0, 0.8), (0.8, 740.0, 0.55), (1.0, 680.0, 0.0)], 0),
+];
+
+pub const KOOKABURRA: Species = Species {
+    name: "Kookaburra",
+    latin: "Dacelo novaeguineae",
+    invented: false,
+    syllables: KOOKABURRA_SYL,
+    timbres: &[
+        Timbre { noise: 0.08, band: 0.8, rough: 0.25, formants: KOOKABURRA_FORMANTS, ..Timbre::PURE },
+        // The chuckle is noisy and rough.
+        Timbre { noise: 0.4, band: 1.2, rough: 0.6, formants: KOOKABURRA_FORMANTS, ..Timbre::PURE },
+    ],
+    phrases: &[
+        Phrase { unit: &[(0, 0.0)], reps: (4, 8), period: (0.125, 0.115), drift: 0.05, swell: 1.3, gap: 0.05 },
+        Phrase { unit: &[(1, 0.0)], reps: (6, 12), period: (0.125, 0.115), drift: 0.12, swell: 1.25, gap: 0.04 },
+        Phrase { unit: &[(2, 0.0)], reps: (6, 12), period: (0.16, 0.16), drift: 0.0, swell: 0.9, gap: 0.08 },
+        Phrase { unit: &[(3, 0.0)], reps: (6, 14), period: (0.19, 0.22), drift: -0.08, swell: 0.6, gap: 0.0 },
+    ],
+    songs: &[
+        song(&[slot(&[0], 0.8), slot(&[1], 1.0), slot(&[2], 1.0), slot(&[3], 1.0)], (1, 1), 1.0),
+        song(&[slot(&[1], 1.0), slot(&[2], 1.0), slot(&[3], 0.8), slot(&[2], 0.5), slot(&[3], 1.0)], (1, 1), 0.6),
+    ],
+    alarm: &[],
+    pause: (30.0, 0.5),
+    alarm_pause: (5.0, 0.4),
+    bout: (0, 0),
+    bout_pause: (0.0, 0.0),
+    repeat: 0.2,
+    var: Variation { pitch: 0.03, tempo: 0.05, note: 0.02, individual: 0.08 },
+    micro: Micro { rate: 45.0, cents: 25.0, flutter: 1.5 },
+    level: 1.0,
+    hours: Hours::Day,
+};
+
+// ---------------------------------------------------------------------------------------------
+// Bare-throated bellbird (Procnias nudicollis), "araponga"
+// ---------------------------------------------------------------------------------------------
+// Transcribed from Freesound 422518 (Pangudani, araponga). The "bonk": an explosive, metallic
+// note that opens with a broadband burst (to 8 kHz, about 0.1 s) over a tone at 1.52-1.57 kHz
+// (2nd harmonic 3.15 kHz at -8..-20 dB, a band near 4.3 kHz); the tone falls 20 dB in 0.15 s
+// and rings on, quietly, for 0.3 s more. Bonks are about 2.9 s apart. The "tock" series: 0.25 s
+// notes every 0.69 s (sd 0.025), each a 1.56 kHz tone whose 2nd harmonic (3.16 kHz) takes over
+// after 0.1 s, with a thin 6.3 kHz line 20 dB down.
+
+const BELLBIRD_SYL: &[Syllable] = &[
+    // 0: the bonk's tone.
+    syl(0.9, &[(0.0, 1570.0, 0.0), (0.012, 1550.0, 1.0), (0.07, 1530.0, 0.7), (0.17, 1525.0, 0.18), (0.4, 1525.0, 0.08), (0.75, 1525.0, 0.03), (1.0, 1525.0, 0.0)], 0),
+    // 1: the bonk's burst.
+    syl(0.2, &[(0.0, 4300.0, 0.0), (0.04, 4300.0, 0.9), (0.3, 4250.0, 0.3), (1.0, 4200.0, 0.0)], 1),
+    // 2: the tock, both sides: 1.56 kHz first, then 3.16 kHz, ringing on for half a second.
+    duet(0.6, &[(0.0, 1620.0, 0.0), (0.03, 1580.0, 0.85), (0.2, 1560.0, 0.6), (0.5, 1570.0, 0.35), (0.8, 1575.0, 0.15), (1.0, 1580.0, 0.0)],
+        &[(0.0, 3160.0, 0.0), (0.1, 3160.0, 0.25), (0.3, 3165.0, 0.8), (0.6, 3165.0, 0.5), (1.0, 3160.0, 0.0)], 2),
+    // 3: the tock's onset: a softer, narrower burst.
+    syl(0.25, &[(0.0, 3500.0, 0.0), (0.08, 3500.0, 0.18), (0.4, 3400.0, 0.07), (1.0, 3300.0, 0.0)], 1),
+];
+
+pub const BELLBIRD: Species = Species {
+    name: "Bellbird",
+    latin: "Procnias nudicollis",
+    invented: false,
+    syllables: BELLBIRD_SYL,
+    timbres: &[tone([0.12, 0.02, 0.0]), Timbre { noise: 1.0, band: 1.3, ..Timbre::PURE }, tone([0.05, 0.0, 0.0])],
+    phrases: &[
+        rep(&[(1, 0.0), (0, 0.0)], (1, 3), (2.9, 2.9), 0.0),
+        Phrase { unit: &[(3, 0.0), (2, 0.0)], reps: (6, 14), period: (0.69, 0.69), drift: 0.0, swell: 1.0, gap: 0.0 },
+    ],
+    songs: &[song(&[slot(&[0], 1.0)], (1, 1), 1.0), song(&[slot(&[1], 1.0)], (1, 1), 0.8)],
+    alarm: &[],
+    pause: (5.0, 0.5),
+    alarm_pause: (2.0, 0.4),
+    bout: (0, 0),
+    bout_pause: (0.0, 0.0),
+    repeat: 0.4,
+    var: Variation { pitch: 0.01, tempo: 0.03, note: 0.005, individual: 0.05 },
+    micro: Micro { rate: 40.0, cents: 6.0, flutter: 0.8 },
+    level: 1.0,
+    hours: Hours::Day,
+};
+
+// ---------------------------------------------------------------------------------------------
+// Screaming piha (Lipaugus vociferans)
+// ---------------------------------------------------------------------------------------------
+// Transcribed from Freesound 407583 (felix.blume, 8.5 min in the Amazon) with 671343. The
+// "pee-pee-yo": a soft lead-in whistle near 1.25 kHz (0.5-0.9 s, 15 dB down), then the loud
+// "PEE", which shoots up from 1.3 to 4 kHz in 0.12 s and climbs on to 4.5 and 4.95 kHz, then
+// the "YO" 0.6 s after it: up from 1.3 to 4.8 kHz in 0.13 s, down through 3.9 kHz and steeply to
+// 1.45 kHz, held for 0.4 s. The down-sweep is the loudest part. Pure whistles; the forest's echo
+// fills in behind them. A male calls every 4-8 s, on and on.
+
+const PIHA_SYL: &[Syllable] = &[
+    syl(0.55, &[(0.0, 1230.0, 0.0), (0.08, 1260.0, 0.22), (0.5, 1240.0, 0.27), (0.9, 1220.0, 0.22), (1.0, 1210.0, 0.0)], 0),
+    syl(0.78, &[(0.0, 1300.0, 0.0), (0.04, 1500.0, 0.4), (0.2, 4100.0, 0.8), (0.45, 4450.0, 0.75), (0.6, 4950.0, 0.85), (0.88, 4950.0, 0.55), (1.0, 4900.0, 0.0)], 0),
+    syl(1.2, &[(0.0, 1300.0, 0.0), (0.03, 1600.0, 0.5), (0.12, 4950.0, 0.85), (0.22, 4800.0, 0.9), (0.3, 4500.0, 0.95), (0.4, 3600.0, 1.0), (0.47, 1600.0, 1.0), (0.52, 1400.0, 0.6), (0.85, 1320.0, 0.35), (1.0, 1300.0, 0.0)], 0),
+];
+
+pub const PIHA: Species = Species {
+    name: "Screaming piha",
+    latin: "Lipaugus vociferans",
+    invented: false,
+    syllables: PIHA_SYL,
+    timbres: &[tone([0.02, 0.005, 0.0])],
+    phrases: &[once(&[(0, 0.0)], -0.02), once(&[(1, 0.0), (2, 0.62)], 0.0)],
+    songs: &[song(&[slot(&[0], 0.85), slot(&[1], 1.0)], (1, 1), 1.0)],
+    alarm: &[],
+    pause: (4.0, 0.35),
+    alarm_pause: (2.0, 0.4),
+    bout: (0, 0),
+    bout_pause: (0.0, 0.0),
+    repeat: 1.0,
+    var: Variation { pitch: 0.015, tempo: 0.04, note: 0.01, individual: 0.06 },
+    micro: Micro { rate: 40.0, cents: 10.0, flutter: 0.8 },
+    level: 1.0,
+    hours: Hours::Day,
+};
+
+// ---------------------------------------------------------------------------------------------
+// Montezuma oropendola (Psarocolius montezuma)
+// ---------------------------------------------------------------------------------------------
+// Transcribed from Freesound 512109 (felix.blume) with 812934 (zachrau). The song is a 1.5 s
+// crescendo of liquid, two-voiced notes about 0.1 s apart: a low voice near 0.6-1 kHz under a
+// high one that climbs 1.5 -> 5 kHz, the notes growing louder and turning into fast down-sweeps
+// (4 -> 1 kHz, then two big ones 6 -> 1.5 kHz), ending in a loud, low gurgle that bends 1 ->
+// 0.6 -> 1 kHz with a 2.8 kHz line above it. Between songs, sharp "cack" calls every 0.7-1.5 s.
+
+const OROPENDOLA_SYL: &[Syllable] = &[
+    duet(0.05, &[(0.0, 560.0, 0.0), (0.3, 620.0, 0.25), (1.0, 680.0, 0.0)], &[(0.0, 1550.0, 0.0), (0.4, 1500.0, 0.2), (1.0, 1450.0, 0.0)], 0),
+    duet(0.06, &[(0.0, 640.0, 0.0), (0.3, 700.0, 0.32), (1.0, 760.0, 0.0)], &[(0.0, 2750.0, 0.0), (0.4, 2700.0, 0.3), (1.0, 2600.0, 0.0)], 0),
+    duet(0.05, &[(0.0, 760.0, 0.0), (0.3, 820.0, 0.42), (1.0, 860.0, 0.0)], &[(0.0, 5000.0, 0.0), (0.4, 5000.0, 0.3), (1.0, 4900.0, 0.0)], 0),
+    duet(0.08, &[(0.0, 700.0, 0.0), (0.3, 760.0, 0.55), (1.0, 820.0, 0.0)], &[(0.0, 2600.0, 0.0), (0.3, 2300.0, 0.5), (1.0, 1400.0, 0.0)], 0),
+    duet(0.09, &[(0.0, 850.0, 0.0), (0.3, 920.0, 0.7), (1.0, 950.0, 0.0)], &[(0.0, 4200.0, 0.0), (0.25, 3600.0, 0.65), (1.0, 1100.0, 0.0)], 0),
+    duet(0.14, &[(0.0, 620.0, 0.0), (0.3, 660.0, 0.75), (1.0, 650.0, 0.0)], &[(0.0, 6000.0, 0.0), (0.15, 5600.0, 0.9), (0.6, 2600.0, 1.0), (1.0, 1500.0, 0.0)], 0),
+    // 6: the final low gurgle with its high line.
+    duet(0.36, &[(0.0, 1000.0, 0.0), (0.1, 960.0, 0.9), (0.35, 640.0, 1.0), (0.6, 620.0, 0.95), (0.85, 900.0, 0.8), (1.0, 1000.0, 0.0)],
+        &[(0.0, 2800.0, 0.0), (0.2, 2800.0, 0.25), (0.8, 2820.0, 0.25), (1.0, 2800.0, 0.0)], 0),
+    // 7: the "cack" call.
+    syl(0.035, &[(0.0, 2600.0, 0.0), (0.2, 2500.0, 0.6), (1.0, 2200.0, 0.0)], 1),
+    // 8: the alarm "cack", harsher and longer.
+    syl(0.07, &[(0.0, 2400.0, 0.0), (0.15, 2500.0, 1.0), (0.6, 2350.0, 0.8), (1.0, 2100.0, 0.0)], 1),
+];
+
+pub const OROPENDOLA: Species = Species {
+    name: "Oropendola",
+    latin: "Psarocolius montezuma",
+    invented: false,
+    syllables: OROPENDOLA_SYL,
+    timbres: &[
+        Timbre { harm: [0.1, 0.03, 0.0], noise: 0.04, wobble: 2.0, ..Timbre::PURE },
+        Timbre { harm: [0.4, 0.2, 0.1], noise: 0.5, band: 1.0, rough: 0.3, ..Timbre::PURE },
+    ],
+    phrases: &[
+        once(&[(0, 0.0), (1, 0.1), (0, 0.2), (1, 0.3), (2, 0.4), (1, 0.5), (3, 0.6), (2, 0.7)], 0.05),
+        once(&[(4, 0.0), (1, 0.1), (4, 0.2), (5, 0.32), (5, 0.46), (6, 0.63)], 0.0),
+        Phrase { unit: &[(7, 0.0)], reps: (2, 6), period: (0.95, 0.75), drift: 0.0, swell: 1.0, gap: 0.0 },
+        Phrase { unit: &[(8, 0.0)], reps: (6, 12), period: (0.3, 0.25), drift: 0.0, swell: 1.0, gap: 0.0 },
+    ],
+    songs: &[song(&[slot(&[0], 1.0), slot(&[1], 1.0)], (1, 1), 1.0), song(&[slot(&[2], 1.0)], (1, 1), 0.7)],
+    alarm: &[song(&[slot(&[3], 1.0)], (1, 1), 1.0)],
+    pause: (6.0, 0.5),
+    alarm_pause: (1.0, 0.4),
+    bout: (0, 0),
+    bout_pause: (0.0, 0.0),
+    repeat: 0.3,
+    var: Variation { pitch: 0.03, tempo: 0.05, note: 0.02, individual: 0.08 },
+    micro: Micro { rate: 45.0, cents: 30.0, flutter: 1.5 },
+    level: 0.9,
+    hours: Hours::Day,
+};
+
 /// Every species, in the order of the `bird/species` param.
 pub const SPECIES: &[&Species] = &[
     &BLACKBIRD, &ROBIN, &CHAFFINCH, &GREAT_TIT, &CUCKOO, &WOOD_PIGEON, &COLLARED_DOVE, &CROW, &TAWNY_OWL, &HOUSE_SPARROW, &HERRING_GULL,
-    &NIGHTINGALE, &SKYLARK, &WOODPECKER, &TROPICAL_WHISTLER, &TROPICAL_BABBLER,
+    &NIGHTINGALE, &SKYLARK, &WOODPECKER, &TROPICAL_WHISTLER, &TROPICAL_BABBLER, &MACAW, &TOUCAN, &KOOKABURRA, &BELLBIRD, &PIHA, &OROPENDOLA,
 ];
 
 /// Names of [`SPECIES`], for the param's enum.
 pub const NAMES: &[&str] = &[
     "Blackbird", "Robin", "Chaffinch", "Great tit", "Cuckoo", "Wood pigeon", "Collared dove", "Crow", "Tawny owl", "House sparrow", "Herring gull",
-    "Nightingale", "Skylark", "Woodpecker", "Tropical whistler", "Tropical babbler",
+    "Nightingale", "Skylark", "Woodpecker", "Tropical whistler", "Tropical babbler", "Macaw", "Toucan", "Kookaburra", "Bellbird", "Screaming piha",
+    "Oropendola",
 ];
 
 /// Index of the species called `name` (case-insensitive).
