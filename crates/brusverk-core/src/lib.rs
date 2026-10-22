@@ -37,6 +37,7 @@ pub mod patch;
 pub mod render;
 pub mod resample;
 pub mod sfx;
+pub mod sid;
 pub mod synth;
 pub mod voice;
 

@@ -6,6 +6,7 @@
 pub mod ambient;
 pub mod animals;
 pub mod birdsong;
+pub mod chip;
 pub mod foley;
 pub mod landscape;
 pub mod fx;
@@ -204,4 +205,6 @@ registry!(
     jungle_creatures::parrot::Parrot,
     jungle_creatures::parrot::Toucan,
     jungle_creatures::piranha::Piranha,
+    chip::ChipSfx,
+    chip::SidChip,
 );
