@@ -125,6 +125,10 @@ model_params! {
 
 /// Speed of sound in hot exhaust gas, m/s.
 const C_EXHAUST: f32 = 520.0;
+/// Decay time of one firing's clatter rattle, s.
+const CLATTER_TAU: f32 = 0.016;
+/// Rattle level: puts the diesel presets' top end between a Cummins and a semi at idle.
+const CLATTER_NORM: f32 = 0.2;
 /// Fixed per-cylinder breathing imbalance of a lumpy cam.
 const LOPE_LEVEL: [f32; 12] = [0.6, -0.4, 1.0, -0.7, 0.2, 0.8, -0.5, 0.3, -0.9, 0.5, -0.2, 0.7];
 
@@ -187,6 +191,8 @@ pub struct Piston {
     bov_phase: Phasor,
     bov_bp: Svf,
     clatter: [Svf; 2],
+    /// Clatter rattle envelope: each firing sets off a short burst of noise.
+    clatter_env: f32,
     /// Idle hunt: position in the current surge, 0..1, how long this one lasts, and its own
     /// random stream, so engines without a hunt sound exactly as before.
     hunt_phase: f32,
@@ -334,8 +340,11 @@ impl Piston {
         let valve_gain = p.valvetrain * (0.5 + 0.5 * rev) * 0.5;
         let knock_gain = p.block * (0.25 + 0.75 * throttle) * 0.25;
         let tick_gap = 0.5 / ncyl as f32 / step;
-        // Diesel injection clatter: a hard tick per firing, most obvious at idle.
-        let clatter_gain = p.clatter * (1.0 - 0.5 * rev) * 1.6;
+        // Diesel injection clatter: a hard metallic rattle per firing, most obvious at idle. It is
+        // a short burst of noise, not a one-sample tick: real diesels spread it, so their top
+        // end rises only about 5 dB on each firing where an impulse spiked it 15 dB and more.
+        let clatter_gain = p.clatter * (1.0 - 0.5 * rev) * 1.6 * CLATTER_NORM;
+        let clatter_decay = (-1.0 / (CLATTER_TAU * sr)).exp();
         if clatter_gain > 0.0 {
             self.clatter[0].set(FilterMode::BandPass, 1150.0, 0.85, sr);
             self.clatter[1].set(FilterMode::BandPass, 2700.0, 0.8, sr);
@@ -374,7 +383,7 @@ impl Piston {
                 ph -= 1.0;
                 self.next = 0;
             }
-            let (mut knock_in, mut tick_in, mut intake_in, mut clatter_in) = (0.0f32, 0.0f32, 0.0f32, 0.0f32);
+            let (mut knock_in, mut tick_in, mut intake_in) = (0.0f32, 0.0f32, 0.0f32);
             while self.next < ncyl && ph >= fir[self.next].0 {
                 let cyl = self.next;
                 let (angle, bank) = fir[cyl];
@@ -420,7 +429,7 @@ impl Piston {
                     fire = fire.max(self.cyl_gain[cyl] * jake * (0.75 + 0.5 * rev));
                 }
                 if clatter_gain > 0.0 {
-                    clatter_in += self.rng.range(0.6, 1.0);
+                    self.clatter_env = self.clatter_env.max(self.rng.range(0.6, 1.0));
                 }
                 if overrun > 0.0 && self.rng.chance((overrun * 0.6).min(0.7)) {
                     // Unburnt fuel lighting in the pipe: a pop that owes nothing to the throttle.
@@ -514,6 +523,8 @@ impl Piston {
                 shared += (self.blower[0].sin() + 0.45 * self.blower[1].sin()) * blower_gain;
             }
             if clatter_gain > 0.0 {
+                let clatter_in = self.clatter_env * wn;
+                self.clatter_env *= clatter_decay;
                 shared += (self.clatter[0].tick(clatter_in) + 0.7 * self.clatter[1].tick(clatter_in)) * clatter_gain;
             }
             if whistle_gain > 0.0 || self.bov > 1e-4 {
@@ -668,6 +679,7 @@ impl Generator for Piston {
             bov_phase: Phasor::default(),
             bov_bp: Svf::default(),
             clatter: [Svf::default(); 2],
+            clatter_env: 0.0,
             hunt_phase: 0.0,
             hunt_len: 1.0,
             hunt_rng: Rng::new(mix_seed(0x46_0101)),
