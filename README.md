@@ -339,8 +339,8 @@ Jet presets: `Racer`, `Heavy`, `Turbine`, `Scramjet`.
 
 ## Web: landing page and Sound Lab (WebAssembly)
 
-Live at **https://joakimeriksson.github.io/gamesynth/** (the Sound Lab is at
-[`/lab.html`](https://joakimeriksson.github.io/gamesynth/lab.html)). `web/` is a static site. The
+Live at **https://joakimeriksson.github.io/brusverk/** (the Sound Lab is at
+[`/lab.html`](https://joakimeriksson.github.io/brusverk/lab.html)). `web/` is a static site. The
 Sound Lab runs the *same* Rust engine compiled to WebAssembly inside an AudioWorklet, in four tabs:
 
 | Tab | What it does | Godot counterpart |
