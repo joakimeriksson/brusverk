@@ -1,0 +1,19 @@
+{
+ "name": "v8_youtube",
+ "game_gain_db": -2.5,
+ "wipe": 0.2,
+ "continuous_audio": true,
+ "pieces": [
+  {"game": "clips_out/dirtrace_plugger.avi", "start": 2.0, "dur": 5.0,
+   "caption": "Every engine you hear is synthesized live.", "sub": "No sound files. Dirtrace, a Godot game."},
+  {"panel": "clips_out/youtube/v8_hd_{mode}.mp4"},
+  {"game": "clips_out/dirtrace_rig.avi", "start": 33.5, "dur": 7.0,
+   "caption": "Same big diesel rig, in the game.", "sub": "Engine, tyres, wind, crowd: all of it Brusverk."},
+  {"game": "clips_out/dirtrace_buggy.avi", "start": 18.5, "dur": 6.0,
+   "caption": "Powder snow, a blizzard, rivals flying past.", "sub": "tyre.set_input(\"snow\", 0.67)   # with Doppler"},
+  {"game": "clips_out/dirtrace_buggy.avi", "start": 24.5, "dur": 5.0,
+   "caption": "Six vehicles. Six engines. Zero audio files.", "sub": "engine.preset = \"Blown V8\""},
+  {"game": "clips_out/dirtrace_buggy.avi", "start": 29.5, "dur": 4.0,
+   "card": {"caption": "Game sound without sound files.", "sub": "github.com/joakimeriksson/brusverk", "foot": "Rust  ·  Godot 4  ·  WebAssembly"}}
+ ]
+}

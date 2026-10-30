@@ -1,0 +1,23 @@
+{
+ "name": "v8_youtube_v2",
+ "game_gain_db": -2.5,
+ "wipe": 0.2,
+ "continuous_audio": true,
+ "master_limit": true,
+ "hud_dim": [[0, 996, 1520, 84, 3, 0.12, 30]],
+ "scrim": {"left": [0.24, 0.62], "bottom": [0.30, 0.55]},
+ "pieces": [
+  {"game": "clips_out/dirtrace_plugger.avi", "start": 4.0, "dur": 3.0,
+   "caption": "Every engine you hear is synthesized live.", "sub": "No sound files. Dirtrace, a Godot game."},
+  {"panel": {"1080p": "clips_out/youtube_v2/v8_v2_panel_1080p.mov", "sq": "clips_out/youtube_v2/v8_v2_panel_sq.mov"}},
+  {"game": "clips_out/dirtrace_rig.avi", "start": 35.0, "dur": 5.0,
+   "caption": "Same big diesel rig, in the game.", "sub": "Engine, tyres, wind: all of it Brusverk."},
+  {"game": "clips_out/dirtrace_buggy.avi", "start": 22.7, "dur": 5.3,
+   "caption": "Powder snow, a blizzard, rivals flying past.", "sub": "tyre.set_input(\"snow\", 0.67)   # with Doppler"},
+  {"game": "clips_out/dirtrace_rig.avi", "start": 5.1, "dur": 1.3, "punch": 0.06,
+   "caption": "Six vehicles. Six engines. Zero audio files.", "sub": "engine.set_input(\"throttle\", t)   # every frame"},
+  {"game": "clips_out/dirtrace_buggy.avi", "start": 18.9, "dur": 1.3, "cut": "hard", "hold": true, "punch": 0.06},
+  {"game": "clips_out/dirtrace_plugger.avi", "start": 27.6, "dur": 1.4, "cut": "hard", "hold": true, "punch": 0.06},
+  {"panel": {"1080p": "clips_out/youtube_v2/v8_v2_card_1080p.mov", "sq": "clips_out/youtube_v2/v8_v2_card_sq.mov"}}
+ ]
+}

@@ -64,7 +64,7 @@
    "dur": 3.0,
    "card": {
     "caption": "Game sound without sound files.",
-    "sub": "github.com/joakimeriksson/gamesynth",
+    "sub": "github.com/joakimeriksson/brusverk",
     "foot": "Rust  ·  Godot 4  ·  WebAssembly"
    }
   }

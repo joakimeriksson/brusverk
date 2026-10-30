@@ -74,14 +74,14 @@
     "exhaust/muffling": "0.04",
     "turbo/level": "0.5"
    },
-   "caption": "Or build a war rig.",
+   "caption": "Or build a big diesel rig.",
    "sub": "3.4 m stacks, a turbo, an engine brake."
   },
   {
    "t": 19.5,
    "card": true,
    "caption": "Game sound without sound files.",
-   "sub": "github.com/joakimeriksson/gamesynth",
+   "sub": "github.com/joakimeriksson/brusverk",
    "foot": "Rust  \u00b7  Godot 4  \u00b7  WebAssembly"
   }
  ]

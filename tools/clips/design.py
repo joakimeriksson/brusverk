@@ -16,6 +16,14 @@ Media paths starting with clips_out/ are read from $CLIPS instead when it is set
 {mode} (720p, 1080p or sq) for footage captured separately per format; footage already at the output size
 (e.g. a native 1080x1080 capture) is not cropped, only pushed in. With "continuous_audio": true, the
 sound of contiguous pieces from one file runs on unbroken (no fade at each caption change).
+v2 additions (1e in FILMING.md):
+- "panel" may be a dict keyed by 720p/1080p/sq (a 1080p render serves 720p too, scaled down);
+- a piece with "cut": "hard" is joined by a hard cut instead of the sweep (montages on the beat);
+- a piece with "hold": true keeps the previous piece's lower third, already in place, across the cut;
+- "hud_dim": [[x, y, w, h, blur_sigma, darken, feather_px], ...] softens busy HUD areas of the game footage (source
+  pixels, feathered), e.g. the standings list and the controls strip behind the lower third;
+- "master_limit": a peak limiter on the final mix (oversampled), for a true peak under -1 dBTP;
+- a piece may set its own "gain_db" (else game_gain_db).
 """
 import json
 import os
@@ -96,9 +104,15 @@ def probe(path):
 
 
 pieces = cut["pieces"]
+for i, p in enumerate(pieces):
+    if p.get("hold") and i > 0:  # carry the previous lower third over the cut, already in place
+        p["caption"], p["sub"] = pieces[i - 1].get("caption"), pieces[i - 1].get("sub")
 for p in pieces:
     if "panel" in p:
-        p["path"] = media(p["panel"].format(mode=TAG))
+        src = p["panel"]
+        if isinstance(src, dict):
+            src = src.get(TAG) or src["1080p"]
+        p["path"] = media(src.format(mode=TAG))
         p["len"] = probe(p["path"])
     else:
         p["path"] = media(p["game"].format(mode=TAG))
@@ -125,6 +139,7 @@ for i, piece in enumerate(pieces):
                       f"[{i}:a]aresample=48000,aformat=channel_layouts=stereo,afade=t=in:d=0.03[a{i}]")
     else:
         dur = piece["dur"]
+        gain = piece.get("gain_db", cut.get("game_gain_db", 0.0))
         inputs += ["-ss", str(piece["start"]), "-t", str(dur), "-i", piece["path"]]
         if CONT:
             fin = "" if i > 0 and joined(pieces[i - 1], piece) else ",afade=t=in:d=0.03"
@@ -143,12 +158,15 @@ for i, piece in enumerate(pieces):
     labels.append(f"[tv{i}][a{i}]")
 graph = chains + ["".join(labels) + f"concat=n={len(labels)}:v=1:a=1[tv][aout]", "[tv]nullsink"]
 AOUT = "[aout]"
+if cut.get("master_limit"):
+    graph.append("[aout]aresample=192000,alimiter=limit=0.78:attack=4:release=60:level=disabled,aresample=48000[alim]")
+    AOUT = "[alim]"
 # Optional beds under the whole cut, mixed over the game sound: a music render that runs on across cuts, a
 # closing sting. "beds": [{"path": "x.wav", "gain_db": -6, "delay": 2.0, "highpass": 60,
 # "fade_out": [start, dur], "volume": "<expr in t>"}] (times in cut time). The sum goes through a limiter.
 beds = cut.get("beds", [cut["bed"]] if "bed" in cut else [])
 if beds:
-    mix = ["[aout]"]
+    mix = [AOUT]
     for b, bed in enumerate(beds):
         k = sum(1 for a in inputs if a == "-i")
         inputs += ["-i", media(bed["path"])]
@@ -184,6 +202,8 @@ for p in pieces:
                          len=p["len"], T=T, parts=[(0.0, p)]))
     T += p["len"]
 TOTAL = T
+HARD = 1 / 60  # a hard cut: a one-frame xfade
+TR = [None] + [HARD if sg["parts"][0][1].get("cut") == "hard" else WIPE for sg in segs[1:]]
 
 nin = sum(1 for a in inputs if a == "-i")
 
@@ -216,9 +236,22 @@ subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", SYMBOL, "-i", WORDMARK, "-f
                 f"[c2][pill]hstack", "-frames:v", "1", badge_png], check=True)
 badge_x, badge_y = (W - badge_w) // 2, (sc(22) if WIDE else 36)
 
+# Scrim over game footage: navy gradients from the left edge (calms the standings list) and the bottom
+# (a bed for the lower third), rendered once to a PNG. "scrim": {"left": [width_frac, alpha], "bottom": [...]}
+SCRIM = None
+if cut.get("scrim"):
+    lw_, la_ = cut["scrim"].get("left", [0.0, 0.0])
+    hb_, ba_ = cut["scrim"].get("bottom", [0.0, 0.0])
+    SCRIM = os.path.join(work, "scrim.png")
+    lx_, by_ = max(1, round(lw_ * W)), max(1, round(hb_ * H))
+    aexpr = (f"255*(1-(1-{la_}*pow(clip(1-X/{lx_},0,1),1.6))*(1-{ba_}*pow(clip((Y-{H - by_})/{by_},0,1),1.6)))")
+    r_, g_, b_ = (int(C["ground"][i:i + 2], 16) for i in (2, 4, 6))
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"color=c=black:s={W}x{H}:d=1",
+                    "-vf", f"format=rgba,geq=r={r_}:g={g_}:b={b_}:a='{aexpr}'", "-frames:v", "1", SCRIM], check=True)
+
 vlabels = []
 for si, sg in enumerate(segs):
-    extra = WIPE if si + 1 < len(segs) else 0.0
+    extra = TR[si + 1] if si + 1 < len(segs) else 0.0
     vdur = sg["len"] + extra
     if sg["kind"] == "panel":
         j = add_input(["-i", sg["path"]])
@@ -230,7 +263,7 @@ for si, sg in enumerate(segs):
     first = sg["T"] == 0
     # Push-in: a settle from a slight zoom on the first frames (a punch on the cut), then a slow drift.
     # The first frame is the thumbnail: no punch there, so the HUD is whole.
-    punch = 0.0 if first else 0.03
+    punch = 0.0 if first else sg["parts"][0][1].get("punch", 0.03)
     z = f"1+{punch}*pow(1-min(on/60/0.45,1),3)+0.025*on/60/{vdur:.3f}"
     zp = f"zoompan=z='{z}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:fps=60"
     if dims(sg["path"]) == (W, H):  # captured at the output size: upscale for the push-in, no crop
@@ -239,8 +272,24 @@ for si, sg in enumerate(segs):
         geo = (f"fps=60,{zp}:s={W}x{H}" if WIDE else
                f"fps=60,crop=1080:1080:420:0,scale=2160:2160:flags=bicubic,{zp}:s=1080x1080")
     grade = "eq=contrast=1.05:saturation=0.9:gamma=0.97,colorbalance=rs=-0.02:bs=0.04:rm=-0.01:bm=0.02,vignette=angle=0.45"
-    chain = [f"[{j}:v]{geo},{grade},setsar=1,format=yuv420p[g{si}]"]
-    cur = f"g{si}"
+    chain = []
+    src = f"[{j}:v]"
+    for k, (rx, ry, rw, rh, sig, dark, f) in enumerate(cut.get("hud_dim", [])):
+        # Soften a busy HUD area in source pixels: a light blur, darkened, desaturated, with wide feathered
+        # edges (f px) so it reads as a scrim, not a box.
+        chain.append(f"{src}split=2[hb{si}_{k}][hr{si}_{k}];"
+                     f"[hr{si}_{k}]crop={rw}:{rh}:{rx}:{ry},gblur=sigma={sig},"
+                     f"eq=brightness={-dark}:saturation=0.55,format=yuva444p[hc{si}_{k}];"
+                     f"color=c=black:s={rw}x{rh}:r=60:d={vdur + 1:.4f},format=gray,"
+                     f"drawbox=x={f}:y={f}:w={rw - 2 * f}:h={rh - 2 * f}:color=white:t=fill,gblur=sigma={f / 2.5:g}[hm{si}_{k}];"
+                     f"[hc{si}_{k}][hm{si}_{k}]alphamerge[ha{si}_{k}];"
+                     f"[hb{si}_{k}][ha{si}_{k}]overlay={rx}:{ry}:shortest=1[hd{si}_{k}]")
+        src = f"[hd{si}_{k}]"
+    chain.append(f"{src}{geo},{grade},setsar=1,format=yuv420p[g{si}]")
+    if SCRIM:
+        js_ = add_input(["-loop", "1", "-framerate", "60", "-t", f"{vdur:.4f}", "-i", SCRIM])
+        chain.append(f"[g{si}][{js_}:v]overlay=0:0:shortest=1,format=yuv420p[g{si}x]")
+    cur = f"g{si}x" if SCRIM else f"g{si}"
 
     def ov(layer, x, y, en=None):
         global cur
@@ -273,7 +322,7 @@ for si, sg in enumerate(segs):
         # Lower third: dark box with the orange "changed line" marker; slides in unless it is the
         # very first frame of the clip (the thumbnail must be complete).
         bx, by, bw, bhh = (sc(24), H - sc(166), sc(860), sc(142)) if WIDE else (24, H - 206, W - 48, 170)
-        static = first and t0 == 0
+        static = (first and t0 == 0) or p.get("hold", False)
         e = "1" if static else ease(t0 + 0.02, 0.38)
         off = f"-({bw}+40)*(1-{e})"
         chain.append(f"color=c={C['ground']}@0.80:s={bw}x{bhh}:r=60:d={vdur:.4f},format=rgba[lb{si}];"
@@ -367,16 +416,17 @@ PE = "(P*P*(3-2*P))"
 cur = vlabels[0]
 for si in range(1, len(segs)):
     T = segs[si]["T"]
-    graph.append(f"{cur}{vlabels[si]}xfade=transition=custom:duration={WIPE}:offset={T:.4f}"
+    graph.append(f"{cur}{vlabels[si]}xfade=transition=custom:duration={TR[si]:.5f}:offset={T:.4f}"
                  f":expr='if(gt(X/W,{PE}),B,A)'[x{si}]")
     cur = f"[x{si}]"
 LW = 44
-if len(segs) > 1:  # one continuous take has no cuts, so no sweep
+SWEPT = [si for si in range(1, len(segs)) if TR[si] == WIPE]
+if SWEPT:  # one continuous take has no cuts, so no sweep
     graph.append(f"color=c=black@0:s={LW}x{H}:r=60:d={TOTAL:.4f},format=rgba,"
                  f"geq=r=254:g='106+130*exp(-pow((X-{LW // 2})/1.6,2))':b='55+150*exp(-pow((X-{LW // 2})/1.6,2))'"
-                 f":a='255*min(1,exp(-pow((X-{LW // 2})/2.4,2))+0.32*exp(-pow((X-{LW // 2})/9,2)))',split={len(segs) - 1}"
-                 + "".join(f"[ln{si}]" for si in range(1, len(segs))))
-    for si in range(1, len(segs)):
+                 f":a='255*min(1,exp(-pow((X-{LW // 2})/2.4,2))+0.32*exp(-pow((X-{LW // 2})/9,2)))',split={len(SWEPT)}"
+                 + "".join(f"[ln{si}]" for si in SWEPT))
+    for si in SWEPT:
         T = segs[si]["T"]
         P = f"clip(1-(t-{T:.4f})/{WIPE},0,1)"
         graph.append(f"{cur}[ln{si}]overlay=x='W*{P}*{P}*(3-2*{P})-{LW // 2}':y=0"

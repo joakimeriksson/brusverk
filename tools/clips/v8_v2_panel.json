@@ -1,0 +1,41 @@
+{
+ "name": "v8_v2_panel",
+ "kind": "panel",
+ "duration": 15.8,
+ "audio": "clips_out/youtube_v2/v8_v2.wav",
+ "gain_db": -2.5,
+ "trace": "clips_out/youtube_v2/v8_v2.csv",
+ "file": "engine = SoundGenerator.create(\"piston\")",
+ "input": "throttle",
+ "rpm_scale": 9000,
+ "params": [
+  ["engine/layout", "Crossplane V8"],
+  ["engine/idle_rpm", "1139"],
+  ["engine/max_rpm", "6200"],
+  ["engine/hunt", "0.8"],
+  ["exhaust/length_m", "1.1"],
+  ["exhaust/muffling", "0.037"],
+  ["blower/level", "0.0"],
+  ["turbo/level", "0.0"]
+ ],
+ "segments": [
+  {"t": 0, "title": "Muscle V8",
+   "caption": "Not a recording. A physical model.",
+   "sub": "Firing order, two exhaust banks, pipes in metres."},
+  {"t": 4.0, "title": "Flat-plane V8",
+   "values": {"engine/layout": "Flat-plane V8", "engine/idle_rpm": "1218", "engine/max_rpm": "8500",
+              "engine/hunt": "0.0", "exhaust/length_m": "1.2", "exhaust/muffling": "0.12"},
+   "caption": "Swap the crankshaft.",
+   "sub": "Even firing: it screams to the limiter."},
+  {"t": 7.8, "title": "Blown V8",
+   "values": {"engine/layout": "Crossplane V8", "engine/idle_rpm": "1595", "engine/max_rpm": "6800",
+              "engine/hunt": "0.675", "exhaust/length_m": "1.1", "exhaust/muffling": "0.282", "blower/level": "0.55"},
+   "caption": "Bolt on a blower.",
+   "sub": "Fitted to a 2000 hp drag car: it lopes at 1600 rpm."},
+  {"t": 11.4, "title": "Big diesel rig", "tags": ["brake"],
+   "values": {"engine/idle_rpm": "520", "engine/max_rpm": "3000", "engine/hunt": "0.0", "exhaust/length_m": "3.4",
+              "exhaust/muffling": "0.04", "blower/level": "0.0", "turbo/level": "0.5"},
+   "caption": "Or build a big diesel rig.",
+   "sub": "3.4 m stacks, a turbo, an engine brake on the lift."}
+ ]
+}

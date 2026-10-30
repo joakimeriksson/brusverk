@@ -76,7 +76,7 @@
    "t": 18.5,
    "card": true,
    "caption": "Game sound without sound files.",
-   "sub": "github.com/joakimeriksson/gamesynth",
+   "sub": "github.com/joakimeriksson/brusverk",
    "foot": "Rust  \u00b7  Godot 4  \u00b7  WebAssembly",
    "reset": true
   }

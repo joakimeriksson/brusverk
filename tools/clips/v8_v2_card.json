@@ -1,0 +1,11 @@
+{
+ "name": "v8_v2_card",
+ "kind": "card",
+ "duration": 5.0,
+ "audio": "clips_out/youtube_v2/sting.wav",
+ "gain_db": 2.0,
+ "fade_out": 1.8,
+ "caption": "Game sound without sound files.",
+ "sub": "github.com/joakimeriksson/brusverk",
+ "foot": "Rust  ·  Godot 4  ·  WebAssembly"
+}

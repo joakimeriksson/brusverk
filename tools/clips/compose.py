@@ -1,7 +1,8 @@
 """Build a Brusverk demo clip: code panel whose values change on a timeline, live scrolling
 spectrum + waveform of the engine's own render, captions, SOUND ON cue, end card.
 Run from the repo root (see FILMING.md, tools/clips/campfire.sh):
-  python3 tools/clips/compose.py <clip.json> <wide|square> <out.mp4> [--motion]
+  python3 tools/clips/compose.py <clip.json> <wide|hd|square> <out.mp4> [--motion]
+hd is the wide layout at 1920x1080 (every size scaled by 1.5), for YouTube.
 --motion (or "motion": true in the clip) adds the motion-design layer used by
 tools/clips/v8_game_design.sh: captions slide and type in, changed values flash and roll in,
 the spectrogram and waveform glow, and a "tach" line draws a segmented rev meter with the
@@ -37,12 +38,20 @@ os.makedirs(work, exist_ok=True)
 dur = clip["duration"]
 hl = C[clip.get("color", "gen")]
 
-if mode == "wide":
-    W, H = 1280, 720
+K = 1.5 if mode == "hd" else 1.0  # hd: the wide layout scaled to 1920x1080
+
+
+def sc(v):
+    return round(v * K)
+
+
+if mode in ("wide", "hd"):
+    W, H = sc(1280), sc(720)
     L = dict(logo=(40, 32, 230), pill=(1080, 30),
              code=(40, 100, 560, 440), fs=22, lh=38,
              spec=(640, 100, 600, 300), wave=(640, 410, 600, 130),
              cap=(40, 580), capfs=54, sub=(40, 650), subfs=26)
+    L = {k: tuple(sc(x) for x in v) if isinstance(v, tuple) else sc(v) for k, v in L.items()}
 else:
     W, H = 1080, 1080
     L = dict(logo=(48, 40, 260), pill=(870, 40),
@@ -109,9 +118,9 @@ wx, wy, ww, wh = L["wave"]
 vf.append(box(sx - 2, sy - 2, sw + 4, sh + 4, C["line"], fill=False))
 vf.append(box(wx - 2, wy - 2, ww + 4, wh + 4, C["line"], fill=False))
 # Code panel: header then key = value lines; values may change per segment.
-pad, fs, lh = 22, L["fs"], L["lh"]
+pad, fs, lh = sc(22), L["fs"], L["lh"]
 y = cy + pad
-vf.append(dt(clip["file"], cx + pad, y, MONO, fs - 4, C["muted"]))
+vf.append(dt(clip["file"], cx + pad, y, MONO, fs - sc(4), C["muted"]))
 y += lh
 keyw = max(len(l["key"]) for l in clip["lines"] if "key" in l)
 charw = fs * 0.6
@@ -124,7 +133,7 @@ for line in clip["lines"]:
         vx = cx + pad + int((keyw + 3) * charw)
         numw = int(9 * charw)
         x1 = cx + cw - pad - numw
-        nseg, gap, bh = line.get("segments", 28), 3, lh - 18
+        nseg, gap, bh = line.get("segments", 28), sc(3), lh - sc(18)
         pitch = (x1 - vx) / nseg
         scale = line.get("scale", 9000)
         vf.append(box(vx, y + 2, x1 - vx, bh, C["line"]))
@@ -142,7 +151,7 @@ for line in clip["lines"]:
         for s in segs:
             red = float(s["shown"].get(line["max_param"], line["max_default"]))
             rx = vx + int(round(red / scale * nseg) * pitch)
-            vf.append(box(rx - 2, y - 3, 3, bh + 10, "0xFF7A6B", s["t"], s["t1"]))
+            vf.append(box(rx - sc(2), y - sc(3), sc(3), bh + sc(10), "0xFF7A6B", s["t"], s["t1"]))
         vf.append(f"drawtext@{name}n=fontfile={esc(MONO)}:text=0:x={cx + cw - pad}-text_w:y={y}"
                   f":fontsize={fs}:fontcolor={C['accent']}")
         y += lh
@@ -161,8 +170,8 @@ for line in clip["lines"]:
         if line.get("bar"):
             # A bar, optionally followed by a second live readout ("then"), e.g. the revs.
             bw = cw - (vx - cx) - pad - (int(10 * charw) if "then" in line else 0)
-            vf.append(box(vx, y + 2, bw, lh - 18, C["line"]))
-            vf.append(f"drawbox@{name}=x={vx}:y={y + 2}:w=1:h={lh - 18}:color={C['accent']}:t=fill")
+            vf.append(box(vx, y + 2, bw, lh - sc(18), C["line"]))
+            vf.append(f"drawbox@{name}=x={vx}:y={y + 2}:w=1:h={lh - sc(18)}:color={C['accent']}:t=fill")
             line["bw"] = bw
             if "then" in line:
                 tn = f"live{len(live)}"
@@ -177,28 +186,28 @@ for line in clip["lines"]:
         changed = line["key"] in s.get("values", {})
         val = str(s["shown"].get(line["key"], line["value"]))
         if changed:
-            vf.append(box(cx + 8, y - 7, cw - 16, lh - 2, hl + "@0.16", s["t"], s["t1"]))
-            vf.append(box(cx + 8, y - 7, 4, lh - 2, hl, s["t"], s["t1"]))
+            vf.append(box(cx + sc(8), y - sc(7), cw - sc(16), lh - 2, hl + "@0.16", s["t"], s["t1"]))
+            vf.append(box(cx + sc(8), y - sc(7), sc(4), lh - 2, hl, s["t"], s["t1"]))
         if motion and changed and si > 0:
             # The change cascades down the changed lines: a flash that decays, the old value
             # rolls up and out while the new one rolls up into place.
             k = list(s["values"]).index(line["key"]) if line["key"] in s["values"] else 0
             ta, d = round(s["t"] + 0.05 * k, 4), 0.24
             for a0, a1, al in [(0, 0.06, 0.60), (0.06, 0.13, 0.42), (0.13, 0.22, 0.26), (0.22, 0.34, 0.08)]:
-                vf.append(box(cx + 8, y - 7, cw - 16, lh - 2, hl + f"@{al}", round(ta + a0, 4), round(ta + a1, 4)))
+                vf.append(box(cx + sc(8), y - sc(7), cw - sc(16), lh - 2, hl + f"@{al}", round(ta + a0, 4), round(ta + a1, 4)))
             e = ease(ta, d)
             prev = segs[si - 1]
             pval = str(prev["shown"].get(line["key"], line["value"]))
             pcol = hl if line["key"] in prev.get("values", {}) else C["text"]
-            vf.append(dt(pval, vx, f"'{y}-14*{e}'", MONO, fs, pcol, s["t"], round(ta + d, 4), extra=f":alpha='1-{e}'"))
-            vf.append(dt(val, vx, f"'{y}+14*(1-{e})'", MONO, fs, hl, s["t"], s["t1"], extra=f":alpha='{e}'"))
+            vf.append(dt(pval, vx, f"'{y}-{sc(14)}*{e}'", MONO, fs, pcol, s["t"], round(ta + d, 4), extra=f":alpha='1-{e}'"))
+            vf.append(dt(val, vx, f"'{y}+{sc(14)}*(1-{e})'", MONO, fs, hl, s["t"], s["t1"], extra=f":alpha='{e}'"))
         else:
             vf.append(dt(val, vx, y, MONO, fs, hl if changed else C["text"], s["t"], s["t1"]))
     y += lh
 # SOUND ON pill
 px, py = L["pill"]
-vf.append(box(px, py, 160, 44, C["accent"]))
-vf.append(dt("SOUND ON", px + 22, py + 6, DISP, 30, C["ground"]))
+vf.append(box(px, py, sc(160), sc(44), C["accent"]))
+vf.append(dt("SOUND ON", px + sc(22), py + sc(6), DISP, sc(30), C["ground"]))
 # Captions
 capx, capy = L["cap"]
 subx, suby = L["sub"]
@@ -207,7 +216,7 @@ for s in segs:
         continue
     if motion:
         e = ease(s["t"], 0.32)
-        vf.append(dt(s["caption"], f"'{capx}-36*(1-{e})'", capy, DISP, L["capfs"], C["text"], s["t"], s["t1"],
+        vf.append(dt(s["caption"], f"'{capx}-{sc(36)}*(1-{e})'", capy, DISP, L["capfs"], C["text"], s["t"], s["t1"],
                      extra=f":alpha='{e}'"))
         if s.get("sub"):
             vf += typed(s["sub"], subx, suby, MONO, L["subfs"], hl, s["t"] + 0.2, s["t1"])
@@ -220,10 +229,10 @@ card = next((s for s in segs if s.get("card")), None)
 if card:
     t0, t1 = card["t"], card["t1"]
     vf.append(box(0, 0, W, H, C["ground"] + "@0.82", t0, t1))
-    big = 84 if mode == "wide" else 96
+    big = sc(84) if mode in ("wide", "hd") else 96
     vf.append(dt(card["caption"], "(w-text_w)/2", f"h/2-{big}", DISP, big, C["text"], t0, t1))
-    vf.append(dt(card["sub"], "(w-text_w)/2", f"h/2+{int(big*0.35)}", MONO, 30, hl, t0, t1))
-    vf.append(dt(card.get("foot", ""), "(w-text_w)/2", f"h/2+{int(big*0.35)+56}", MONO, 24, C["muted"], t0, t1))
+    vf.append(dt(card["sub"], "(w-text_w)/2", f"h/2+{int(big*0.35)}", MONO, sc(30), hl, t0, t1))
+    vf.append(dt(card.get("foot", ""), "(w-text_w)/2", f"h/2+{int(big*0.35)+sc(56)}", MONO, sc(24), C["muted"], t0, t1))
 
 # Live lines: one sendcmd entry per trace row (60 Hz).
 if live:
@@ -258,17 +267,17 @@ lx, ly, lw = L["logo"]
 if motion:
     # Glow on the spectrogram (screen-blended blur), its silent floor lifted to the panel ground
     # instead of black, a "now" edge where new sound enters; a halo on the waveform.
-    vf.append(box(sx + sw - 3, sy, 3, sh, C["accent"] + "@0.9"))
+    vf.append(box(sx + sw - sc(3), sy, sc(3), sh, C["accent"] + "@0.9"))
     fc = (
         f"color=c={C['ground']}:s={W}x{H}:r=60:d={dur}[bg];"
         f"[1:a]asplit=2[a1][a2];"
         f"[a1]showspectrum=s={sw//2}x{sh}:slide=scroll:fscale=log:scale=log:color=magma:"
         f"legend=0:fps=60:drange=80,scale={sw}:{sh},format=gbrp,split[sp0][sp1];"
-        f"[sp1]gblur=sigma=9[spg];[sp0][spg]blend=all_mode=screen:all_opacity=0.55:shortest=1[spb];"
+        f"[sp1]gblur=sigma={9 * K:g}[spg];[sp0][spg]blend=all_mode=screen:all_opacity=0.55:shortest=1[spb];"
         f"color=c={C['panel']}:s={sw}x{sh}:r=60:d={dur},format=gbrp[spf];"
         f"[spb][spf]blend=all_mode=lighten:shortest=1,format=rgba[spec];"
         f"[a2]showwaves=s={ww}x{wh}:mode=cline:rate=60:colors={hl}:draw=full:scale=sqrt,format=rgba,split[w0][w1];"
-        f"[w1]gblur=sigma=5,colorchannelmixer=aa=0.8[wg];[wg][w0]overlay=format=auto[wav];"
+        f"[w1]gblur=sigma={5 * K:g},colorchannelmixer=aa=0.8[wg];[wg][w0]overlay=format=auto[wav];"
         f"[2:v]scale={lw}:-1[logo];"
         f"[bg][spec]overlay={sx}:{sy}:shortest=1[v1];[v1][wav]overlay={wx}:{wy}[v2];[v2][logo]overlay={lx}:{ly}[v3];"
         f"[v3]{','.join(vf)},format=yuv420p[v]"
