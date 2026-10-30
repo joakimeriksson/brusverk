@@ -216,12 +216,19 @@ Framing rule: the explorer walks above the lower third (feet at about y 480 wide
 SFX presets: same preset, seeds 0..N, about 2 s each, with the seed number large on screen.
 render_timeline does not do SFX patches yet.
 
+**Tyre round, 2026-10-30.** The tyre read as "cracking nuts" in the film: discrete gravel crunch
+bursts (vertical stripes on a spectrogram, which the gravel recording never has) and, on packed
+snow, a 1.2 kHz squeak tone about twice a second. The `Knobbly` preset now has `gravel/crunch`,
+`gravel/stones` and `snow/squeak` at 0 and the gravel roar weight raised so gravel sits within
+1 dB of dirt. All three takes were re-captured with the rebuilt extension and the film re-cut.
+Before/after renders of the tyre alone: `~/Movies/brusverk-clips/debug_tyres/tyre_alone/`.
+
 ## Checklist
 
 - [x] Route chosen (B)
 - [x] V8 clip, 1280x720@60 and 1080x1080@60 (`clips_out/`, copied to ~/Movies/brusverk-clips)
 - [x] Joakim has watched the V8 + Dirtrace clip; the motion-designed cut (1c) approved 2026-10-08: "much cooler"
-- [ ] Joakim watches the 45 s YouTube film (1d), 2026-10-29
+- [ ] Joakim watches the 45 s YouTube film (1d), re-cut 2026-10-30 with the crunch-free tyre
 - [ ] Joakim watches the v2 films (1e), 2026-10-30
 - [ ] Campfire tuned against a recording (then maybe re-cut its clip)
 - [x] Reported back to the other session (first report was about the campfire draft; delivery unconfirmed)

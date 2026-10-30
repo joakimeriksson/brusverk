@@ -1039,7 +1039,7 @@ const T_CRUNCH: [f32; 5] = [0.12, 1.0, 0.05, 0.0, 0.08];
 const T_STONES: [f32; 5] = [0.08, 1.0, 0.0, 0.0, 0.25];
 const T_LOOSE: [f32; 5] = [0.8, 1.0, 0.9, 0.3, 0.15];
 /// The tyre's own contact roar: level and centre frequency on each surface.
-const T_BODY: [f32; 5] = [0.8, 0.4, 0.4, 0.5, 1.0];
+const T_BODY: [f32; 5] = [0.8, 1.3, 0.4, 0.5, 1.0];
 const T_BODY_HZ: [f32; 5] = [420.0, 650.0, 380.0, 600.0, 850.0];
 
 // Layer levels, set by measuring renders against the recordings (see the tests).
@@ -1249,7 +1249,10 @@ impl Generator for Tyre {
 
     fn presets() -> Vec<(&'static str, TyreParams)> {
         vec![
-            ("Knobbly", TyreParams { hum_level: 0.65, tread_hz: 300.0, crunch_level: 0.85, stones_level: 0.6, ..Default::default() }),
+            // No gravel crunch, no stones, no snow squeak: as discrete bursts over the roar they
+            // read as knocks (asked for on 2026-10-30, after the Dirtrace film). The gravel road is
+            // the tyre's roar and tread hum, as in a recording heard from inside the car.
+            ("Knobbly", TyreParams { hum_level: 0.65, tread_hz: 300.0, crunch_level: 0.0, stones_level: 0.0, snow_squeak: 0.0, ..Default::default() }),
             ("Road tyre", TyreParams { hum_level: 0.25, tread_hz: 650.0, crunch_level: 0.5, squeal_level: 0.85, rumble_level: 0.5, ..Default::default() }),
         ]
     }
