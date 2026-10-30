@@ -142,7 +142,8 @@ pub struct Quicksand {
     bub: [Thump; 3],
     gurgle_lp: Svf,
     lump: SlowNoise,
-    slurp_dust: PowerDust,
+    /// Seconds to the next slurp.
+    next_slurp: f32,
     bubble_dust: PowerDust,
     s: [f32; 2],
 }
@@ -174,7 +175,7 @@ impl Generator for Quicksand {
             bub: [Thump::default(); 3],
             gurgle_lp: Svf::default(),
             lump: SlowNoise::new(seed ^ 3),
-            slurp_dust: PowerDust::new(seed ^ 4),
+            next_slurp: 0.2,
             bubble_dust: PowerDust::new(seed ^ 5),
             s: [0.3, 0.5],
         }
@@ -193,8 +194,13 @@ impl Generator for Quicksand {
         self.s[1] += (x[1] - self.s[1]) * k;
         let (depth, struggle) = (self.s[0], self.s[1]);
         // A slurp: a suction cavity whose resonance falls as the mud closes over the leg.
+        // Struggling legs pull in a loose rhythm, not at random: each gap is 0.5-1.5 times the
+        // mean, so thrashing is never caught in a lull and stillness never in a flurry. A
+        // sudden struggle cuts short a long wait.
         let slurp_rate = (0.3 + 5.0 * struggle) * (0.6 + 0.4 * depth);
-        if self.slurp_dust.tick(slurp_rate * dt, 1.0) > 0.0 {
+        self.next_slurp = self.next_slurp.min(1.5 / slurp_rate) - dt;
+        if self.next_slurp <= 0.0 {
+            self.next_slurp += self.rng.range(0.5, 1.5) / slurp_rate;
             if let Some(s) = self.slurps.iter_mut().find(|s| !s.on) {
                 let len = (0.12 + 0.2 * p.thick + 0.1 * depth) * self.rng.range(0.7, 1.3);
                 *s = Slurp { t: 0.0, len, hz: p.slurp_hz * (1.0 - 0.45 * depth) * self.rng.range(0.8, 1.25), amp: 0.4 + 0.6 * struggle, on: true };
@@ -215,7 +221,7 @@ impl Generator for Quicksand {
             self.bub[k].hit(0.15 + 0.3 * b, hz, hz * 1.8, 0.12 + 0.15 * p.thick, sr);
         }
         self.gurgle_lp.set(FilterMode::LowPass, 180.0 * (1.0 - 0.4 * p.thick), 0.3, sr);
-        let lump = (1.2 * self.lump.advance(1.5, dt)).exp2();
+        let lump = (0.6 * self.lump.advance(1.5, dt)).exp2();
         let gurgle = p.gurgle * (0.2 + 0.8 * depth) * lump * 0.5;
         let g = p.gain * 0.56;
         for i in 0..n {

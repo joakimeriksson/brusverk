@@ -157,19 +157,26 @@ fn a_bigger_splash_is_lower_and_longer() {
     // Measured: a stone falls 20 dB in 15-230 ms after its plop and sits low; a body or big
     // object takes 1.4-1.6 s to fall 20 dB.
     let sizes = [0.05, 0.35, 0.6, 1.0];
-    for _ in 0..3 {
-        // Three rounds: every instance rolls its own random stream.
+    for _ in 0..2 {
+        // Two rounds: every instance rolls its own random stream.
         bigger_splash_round(&sizes);
     }
 }
 
+fn median_of(mut v: Vec<f32>) -> f32 {
+    v.sort_by(|a, b| a.total_cmp(b));
+    v[v.len() / 2]
+}
+
 fn bigger_splash_round(sizes: &[f32]) {
-    let runs: Vec<Vec<f32>> = sizes.iter().map(|&s| splash(s, 1.0, 0.2, &[])).collect();
+    // Five splashes per size, judged by their medians: like real ones, single splashes of
+    // neighbouring sizes overlap (one in 20 rounds of single splashes came out of order).
+    let runs: Vec<Vec<Vec<f32>>> = sizes.iter().map(|&s| (0..5).map(|_| splash(s, 1.0, 0.2, &[])).collect()).collect();
     // Lower: the deep part of the splash (the cavity's bubble, the thump of the water) is lower
     // for a bigger object: 190-280 Hz for thrown stones, about 100-250 Hz for a body or a big
     // rock. Its spray on top is broad (and brighter overall than a stone's plop, as recorded).
-    let lows: Vec<f32> = runs.iter().map(|x| low_peak(attack(x, 0.3))).collect();
-    let rings: Vec<f32> = runs.iter().map(|x| ring_secs(x, 20.0)).collect();
+    let lows: Vec<f32> = runs.iter().map(|r| median_of(r.iter().map(|x| low_peak(attack(x, 0.3))).collect())).collect();
+    let rings: Vec<f32> = runs.iter().map(|r| median_of(r.iter().map(|x| ring_secs(x, 20.0)).collect())).collect();
     for k in 1..sizes.len() {
         assert!(lows[k] < lows[k - 1], "size {} sits at {:.0} Hz, not below size {} at {:.0} Hz", sizes[k], lows[k], sizes[k - 1], lows[k - 1]);
         assert!(rings[k] >= rings[k - 1], "size {} rings {:.2} s, not longer than size {} ({:.2} s)", sizes[k], rings[k], sizes[k - 1], rings[k - 1]);
@@ -178,7 +185,7 @@ fn bigger_splash_round(sizes: &[f32]) {
     assert!(rings[3] > 1.0, "a big splash should be long: {:.2} s to fall 20 dB", rings[3]);
     // A big splash is broad: the octaves from 125 Hz to 4 kHz within a few dB, like the
     // recordings (centroid 1.7-2.6 kHz), not a dark thud nor a hiss.
-    let c = centroid(&runs[3]);
+    let c = median_of(runs[3].iter().map(|x| centroid(x)).collect());
     assert!((1000.0..3000.0).contains(&c), "big splash centroid {c:.0} Hz");
 }
 

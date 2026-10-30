@@ -445,8 +445,10 @@ impl Generator for Splash {
         let mass = smoothstep(0.12, 0.75, s);
         // Set against `mud_splash` and `rock_hit` (see `tests/water.rs`): a full-power big splash
         // is about as loud as `mud_splash`, and every size peaks near -2 to -4 dBFS. Small
-        // things are quieter, but not as much quieter as their energy would make them.
-        let level = pw.powf(0.8) * 1.4 * (1.0 + 1.6 * (1.0 - s) * (1.0 - s));
+        // things are quieter, but not as much quieter as their energy would make them. The last
+        // term holds a pebble's sharp crack (its peak, not its loudness) off the limiter.
+        let small = (1.0 - s) * (1.0 - s);
+        let level = pw.powf(0.8) * 1.4 * (1.0 + 1.6 * small - 0.6 * small * small * small);
 
         // The entry crack: short and bright for a pebble, a longer, deeper slap when flat.
         let crack_t60 = 0.006 + 0.03 * s * (0.3 + flat);
@@ -705,8 +707,9 @@ impl Swim {
             }
             _ => {
                 // Treading: a slow scull and the water lapping around the shoulders.
-                self.pull.hit(p.tread * a * 1.1, 0.18, 0.7, sr);
-                self.splash.hit(p.tread * a * 0.35, 0.05, 0.25, sr);
+                // About 3 dB under a swimmer at the same effort.
+                self.pull.hit(p.tread * a * 0.78, 0.18, 0.7, sr);
+                self.splash.hit(p.tread * a * 0.25, 0.05, 0.25, sr);
                 self.gurgle.rate += 20.0 * a;
                 self.drop_rate += 6.0 * a;
             }

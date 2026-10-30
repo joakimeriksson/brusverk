@@ -237,14 +237,16 @@ fn dry_surfaces_are_mid_range_and_wet_ones_bright() {
 
 #[test]
 fn stone_is_sharp_and_grass_is_a_dull_thump() {
-    let stone = walk("stone", 0.3, 10);
+    // 40 steps: single steps' tails spread over 10 dB, so a median of 10 still strays past the
+    // limits about once in 150 walkers; of 40, every walker sits 2 dB or more inside them.
+    let stone = walk("stone", 0.3, 40);
     let fall = median(stone.iter().map(|s| fall_20db_ms(&s[..(0.08 * SR) as usize])).collect());
     // Recordings: 13 ms (hiking boots), 24-31 ms (shoes on concrete and a patio).
     assert!(fall < 20.0, "stone takes {fall} ms to fall 20 dB");
     let tail = median(stone.iter().map(|s| tail_db(s)).collect());
     assert!(tail < -6.0, "stone should not ring on after the heel and toe: tail {tail:.1} dB");
 
-    let grass = walk("grass", 0.3, 10);
+    let grass = walk("grass", 0.3, 40);
     let p = step_spectrum(&grass);
     // Recording: 85 % below 250 Hz, centroid 325 Hz, a short step.
     assert!(share(&p, 0.0, 250.0) > 0.6, "grass: only {:.0} % below 250 Hz", share(&p, 0.0, 250.0) * 100.0);

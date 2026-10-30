@@ -195,7 +195,7 @@ impl Generator for Swamp {
         vec![
             ("Peat bog", SwampParams { mud_hz: 80.0, mud_time: 0.3, rate: 0.5, string: 3.0, drone: 0.25, ..Default::default() }),
             ("Marsh water", SwampParams { water_mm: 8.0, rate: 1.2, string: 6.0, ..Default::default() }),
-            ("Mud flats", SwampParams { squelch_rate: 0.8, rate: 0.8, mud_hz: 140.0, ..Default::default() }),
+            ("Mud flats", SwampParams { squelch_rate: 1.5, rate: 1.2, mud_hz: 140.0, ..Default::default() }),
         ]
     }
 
