@@ -9,7 +9,8 @@ export const SR = 48000;
 const BLOCK = 480; // inputs are updated every 10 ms
 
 // Continuous tracks: `keys` maps an input name to [seconds, value] points, joined by straight lines.
-// Event tracks: `fire` lists [seconds, power, distance] triggers.
+// Event tracks: `fire` lists [seconds, power, distance, {other inputs}?] triggers.
+// The first demo (the truck) is drawn with its inputs in "How it works"; the rest are cards.
 export const DEMOS = [
   {
     id: "truck", seconds: 14, title: "Heavy truck",
@@ -24,9 +25,77 @@ export const DEMOS = [
     }],
   },
   {
-    id: "v8", seconds: 12, title: "A V8, fitted to a real one",
-    tags: ["piston", "8 cylinders, 2 exhaust banks"],
-    text: "Firing order L R R L R L L R into two pipes: the uneven pulses per bank are the rumble. Idle, two blips, a pull, then it burbles on the way down.",
+    id: "jungle", seconds: 12, kind: "Nature", title: "A rainforest morning",
+    gens: "jungle", inputs: "time_of_day, rain, density",
+    text: "Howler monkeys and birds at dawn, then a shower passes over the canopy. One generator, three inputs.",
+    lab: "lab.html?gen=jungle&preset=Amazon",
+    tracks: [{
+      gen: "jungle", preset: "Amazon",
+      keys: { time_of_day: [[0, 0.25], [12, 0.3]], rain: [[0, 0], [5, 0], [7.5, 0.8], [10, 0.8], [12, 0.3]], density: [[0, 0.8], [12, 0.8]] },
+    }],
+  },
+  {
+    id: "steps", seconds: 10, kind: "Footsteps", title: "Footsteps on five surfaces",
+    gens: "footstep", inputs: "pace, speed, surface",
+    text: "A walker crosses gravel, grass, a wooden bridge, snow and shallow water, then breaks into a run. The surface is one input the game sets from what is underfoot.",
+    lab: "lab.html?gen=footstep&preset=Close%20up",
+    tracks: [{
+      gen: "footstep", preset: "Close up", gain: 1.2,
+      keys: {
+        pace: [[0, 0.45], [7.4, 0.45], [7.6, 0.7], [10, 0.7]],
+        speed: [[0, 0.3], [7.4, 0.3], [7.6, 0.7], [10, 0.7]],
+        surface: [[0, 0], [1.9, 0], [1.91, 0.1], [3.8, 0.1], [3.81, 0.3], [5.7, 0.3], [5.71, 0.5], [7.6, 0.5], [7.61, 0.7], [10, 0.7]],
+      },
+    }],
+  },
+  {
+    id: "music", seconds: 14, kind: "Music", title: "Music that follows the game",
+    gens: "jungle_music", inputs: "intensity, danger",
+    text: "Endless adventure music composed as it plays. Raise intensity and it picks up into a chase; every change lands on the bar.",
+    lab: "lab.html?gen=jungle_music&preset=Explore",
+    tracks: [{ gen: "jungle_music", preset: "Explore", keys: { intensity: [[0, 0.2], [6, 0.2], [6.5, 1], [14, 1]] } }],
+  },
+  {
+    id: "horse", seconds: 12, kind: "Animals", title: "Walk, trot, canter, gallop",
+    gens: "horse", inputs: "speed, surface, load",
+    text: "One speed input, and the hooves change gait the way a horse does, from four beats to two to three and back to four.",
+    lab: "lab.html?gen=horse",
+    tracks: [{ gen: "horse", gain: 1.3, keys: { speed: [[0, 0.12], [2.5, 0.2], [3, 0.38], [5.5, 0.45], [6, 0.6], [8.5, 0.68], [9, 0.9], [12, 0.95]], surface: [[0, 0.2], [12, 0.2]] } }],
+  },
+  {
+    id: "birds", seconds: 10, kind: "Nature", title: "Dawn chorus",
+    gens: "birds", inputs: "activity, time_of_day",
+    text: "Blackbird, robin, chaffinch and friends, singing songs transcribed from field recordings. Never the same twice.",
+    lab: "lab.html?gen=birds&preset=Dawn%20chorus",
+    tracks: [{ gen: "birds", preset: "Dawn chorus", keys: { activity: [[0, 0.7], [10, 0.9]], time_of_day: [[0, 0.25], [10, 0.27]] } }],
+  },
+  {
+    id: "storm", seconds: 10, kind: "Weather", title: "Storm on a tin roof",
+    gens: "rain + wind + thunder", inputs: "intensity, strength",
+    text: "Rain builds from a drizzle to a downpour while the wind gusts, and thunder rolls in from far off. Three generators, each following its own input.",
+    lab: "lab.html?gen=rain&preset=Tin%20roof",
+    tracks: [
+      { gen: "rain", preset: "Tin roof", keys: { intensity: [[0, 0.12], [5.5, 1], [10, 0.45]], shelter: [[0, 0.6], [10, 0.6]] } },
+      { gen: "wind", gain: 0.6, keys: { strength: [[0, 0.3], [5, 0.9], [10, 0.5]], gustiness: [[0, 0.8], [10, 0.8]] } },
+      { gen: "thunder", preset: "Rolling", fire: [[3.2, 0.9, 0.55]] },
+    ],
+  },
+  {
+    id: "pickups", seconds: 7, kind: "Game feel", title: "Coins, gems and a level-up",
+    gens: "treasure, ui_level_up, jungle_sting", inputs: "events",
+    text: "A coin chain that climbs the scale, a gem, a level-up and a closing sting, all in one key.",
+    lab: "lab.html?gen=treasure&preset=Coin",
+    tracks: [
+      { gen: "treasure", preset: "Coin", fire: [[0.2, 0.9, 0, { combo: 0 }], [0.45, 0.9, 0, { combo: 2 / 16 }], [0.7, 0.9, 0, { combo: 4 / 16 }], [0.95, 0.9, 0, { combo: 7 / 16 }]] },
+      { gen: "treasure", preset: "Gem", fire: [[1.6, 1, 0]] },
+      { gen: "ui_level_up", preset: "Wooden", fire: [[2.6, 0.9, 0]] },
+      { gen: "jungle_sting", preset: "Level complete", fire: [[4.2, 0.9, 0]] },
+    ],
+  },
+  {
+    id: "v8", seconds: 12, kind: "Vehicles", title: "A V8, fitted to a real one",
+    gens: "piston", inputs: "throttle, rpm, load",
+    text: "Eight cylinders firing into two exhaust banks: the uneven pulses per bank are the rumble. Idle, two blips, a pull, then it burbles on the way down.",
     lab: "lab.html?gen=piston&preset=Muscle%20V8",
     tracks: [{
       gen: "piston", preset: "Muscle V8", params: { "engine/external_rpm": 1 },
@@ -38,94 +107,9 @@ export const DEMOS = [
     }],
   },
   {
-    id: "jet", seconds: 10, title: "Anti-gravity racer",
-    tags: ["jet", "throttle, boost, speed, damage"],
-    text: "A turbine that spools up with its own inertia, an afterburner on boost, and wind that rises with speed.",
-    lab: "lab.html?tab=engines",
-    tracks: [{
-      gen: "jet",
-      keys: {
-        throttle: [[0, 0.1], [0.5, 0.1], [3, 1], [7.4, 1], [7.8, 0.1], [10, 0.1]],
-        boost: [[0, 0], [4.2, 0], [4.3, 1], [6.4, 1], [6.6, 0], [10, 0]],
-        speed: [[0, 0], [1, 0], [7, 1], [10, 0.3]],
-      },
-    }],
-  },
-  {
-    id: "storm", seconds: 10, title: "Storm on a tin roof",
-    tags: ["rain + wind", "two generators mixed"],
-    text: "Rain builds from a drizzle to a downpour on a metal roof while the wind gusts over it. Two generators, each following its own input.",
-    lab: "lab.html?gen=rain&preset=Tin%20roof",
-    tracks: [
-      { gen: "rain", preset: "Tin roof", keys: { intensity: [[0, 0.12], [5.5, 1], [10, 0.45]], shelter: [[0, 0.6], [10, 0.6]] } },
-      { gen: "wind", gain: 0.6, keys: { strength: [[0, 0.3], [5, 0.9], [10, 0.5]], gustiness: [[0, 0.8], [10, 0.8]] } },
-    ],
-  },
-  {
-    id: "weapons", seconds: 8, title: "Weapons",
-    tags: ["laser, plasma, rocket, mine, explosion", "events"],
-    text: "Layered one-shots. The game passes power and distance when it fires them, and no two triggers are quite the same.",
-    lab: "lab.html?gen=explosion&preset=Ship%20destroyed",
-    tracks: [
-      { gen: "laser", fire: [[0.2, 1, 0], [0.5, 1, 0], [0.8, 1, 0.5]] },
-      { gen: "plasma", preset: "Heavy cannon", fire: [[1.6, 1, 0]] },
-      { gen: "rocket", preset: "Heavy missile", fire: [[2.6, 1, 0]] },
-      { gen: "mine_blast", fire: [[4.6, 0.8, 0.4]] },
-      { gen: "explosion", preset: "Ship destroyed", fire: [[5.4, 1, 0]] },
-    ],
-  },
-  {
-    id: "tyres", seconds: 10, title: "Tyres on four surfaces",
-    tags: ["tyre", "speed, slip, load, surface"],
-    text: "One knobbly tyre rolling over packed dirt, gravel, mud and rock, with two slides. The surface is a single input the game sets from what the wheel is on.",
-    lab: "lab.html?gen=tyre&preset=Knobbly",
-    tracks: [{
-      gen: "tyre", preset: "Knobbly",
-      keys: {
-        speed: [[0, 0], [1, 0.7], [9, 0.7], [10, 0]],
-        surface: [[0, 0], [2.4, 0], [2.6, 0.25], [5, 0.25], [5.2, 0.75], [7.4, 0.75], [7.6, 1], [10, 1]],
-        slip: [[0, 0.1], [3.8, 0.1], [4, 0.8], [4.4, 0.1], [8.2, 0.1], [8.4, 0.9], [9, 0.1], [10, 0.1]],
-        load: [[0, 0.6], [10, 0.6]],
-      },
-    }],
-  },
-  {
-    id: "crowd", seconds: 10, title: "Festival crowd",
-    tags: ["crowd", "size, excitement"],
-    text: "A murmur that turns into a roar, with air horns once the excitement is up. No voices were recorded.",
-    lab: "lab.html?gen=crowd&preset=Festival",
-    tracks: [{ gen: "crowd", preset: "Festival", keys: { size: [[0, 0.6], [10, 0.9]], excitement: [[0, 0.1], [4, 0.3], [6, 1], [10, 0.8]] } }],
-  },
-  {
-    id: "race", seconds: 7.5, title: "Race interface",
-    tags: ["beep, pickup, finish", "events"],
-    text: "Three beeps and a go, two pickups, then the finish chime.",
-    lab: "lab.html?gen=finish&preset=New%20record",
-    tracks: [
-      { gen: "beep", fire: [[0.3, 1, 0], [1.1, 1, 0], [1.9, 1, 0]] },
-      { gen: "beep", preset: "Go", fire: [[2.7, 1, 0]] },
-      { gen: "pickup", preset: "Energy cell", fire: [[3.6, 1, 0]] },
-      { gen: "pickup", preset: "Rare item", fire: [[4.2, 1, 0]] },
-      { gen: "finish", preset: "New record", fire: [[4.9, 1, 0]] },
-    ],
-  },
-  {
-    id: "crash", seconds: 5.5, title: "Wreck",
-    tags: ["metal crash, debris, rock hit", "events"],
-    text: "A hard landing, a rollover, scrap metal coming to rest, then a boulder and breaking glass.",
-    lab: "lab.html?gen=metal_crash&preset=Rollover",
-    tracks: [
-      { gen: "suspension_thud", preset: "War rig", fire: [[0.3, 1, 0]] },
-      { gen: "metal_crash", preset: "Rollover", fire: [[1.2, 1, 0]] },
-      { gen: "debris", preset: "Scrap metal", fire: [[1.5, 0.9, 0]] },
-      { gen: "rock_hit", preset: "Boulder", fire: [[2.7, 1, 0.1]] },
-      { gen: "debris", preset: "Glass", fire: [[3.1, 0.8, 0]] },
-    ],
-  },
-  {
-    id: "campfire", seconds: 8, title: "Campfire, from a text file",
-    tags: ["model file", "campfire.toml"],
-    text: "This one is not built into the library. It is the TOML file shown further down, compiled when the page loaded: sparks are random impulses shaped into short bursts of noise.",
+    id: "campfire", seconds: 8, kind: "Model file", title: "Campfire, from a text file",
+    gens: "campfire.toml", inputs: "intensity",
+    text: "Not built into the library: this is the TOML file shown further down, compiled when the page loaded. Sparks are random impulses shaped into short bursts of noise.",
     lab: "lab.html?model=campfire",
     tracks: [{ file: "campfire", keys: { intensity: [[0, 0.25], [4, 1], [8, 0.4]] } }],
   },
@@ -194,9 +178,10 @@ export function render(eng, demo) {
     const keys = Object.entries(track.keys || {}).map(([name, points]) => ({ index: input(name), points }));
     keys.forEach((k) => w.model_set_input(handle, k.index, k.points[0][1]));
     w.model_snap(handle); // start at the first values instead of spooling up to them
-    const fire = (track.fire || []).map(([t, power, distance]) => ({ t, power, distance }));
-    const event = fire.length ? { power: input("power"), distance: input("distance") } : null;
-    return { handle, keys, fire, event, gain: track.gain ?? 1 };
+    const fire = (track.fire || []).map(([t, power, distance, extra = {}]) => ({
+      t, set: [["power", power], ["distance", distance], ...Object.entries(extra)].map(([name, value]) => [input(name), value]),
+    }));
+    return { handle, keys, fire, gain: track.gain ?? 1 };
   });
 
   for (let start = 0; start < frames; start += BLOCK) {
@@ -205,8 +190,7 @@ export function render(eng, demo) {
       for (const k of track.keys) w.model_set_input(track.handle, k.index, at(k.points, t));
       for (const f of track.fire) {
         if (f.t >= t && f.t < next) {
-          w.model_set_input(track.handle, track.event.power, f.power);
-          w.model_set_input(track.handle, track.event.distance, f.distance);
+          for (const [index, value] of f.set) w.model_set_input(track.handle, index, value);
           w.model_trigger(track.handle);
         }
       }

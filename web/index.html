@@ -4,82 +4,157 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Brusverk: procedural audio for games</title>
-<meta name="description" content="A procedural audio library for games, written in Rust. Engines, weather, weapons and interface sounds are computed while the game runs, from the game's own state. Runs in Godot 4 and, as WebAssembly, in this browser tab.">
-<meta property="og:title" content="Brusverk: procedural audio for games">
-<meta property="og:description" content="Game sound without sound files: engines, weather, weapons and interface sounds computed live from game state. Rust, Godot 4, WebAssembly.">
+<meta name="description" content="Game sound without sound files. Brusverk computes footsteps, wildlife, weather, music and engines live from your game's state. Open source Rust, plugs into Godot 4, runs in the browser as WebAssembly.">
+<meta name="theme-color" content="#0F141B">
+<meta property="og:title" content="Brusverk: game sound without sound files">
+<meta property="og:description" content="Footsteps, wildlife, weather, music and engines computed live from game state. Open source Rust for Godot 4, playable in the browser.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://joakimeriksson.github.io/brusverk/">
-<meta property="og:image" content="https://joakimeriksson.github.io/brusverk/assets/social-card.png">
+<meta property="og:image" content="https://joakimeriksson.github.io/brusverk/assets/social-card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A jungle explorer swinging on a vine: Every sound is live. No audio files. Brusverk.">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://joakimeriksson.github.io/brusverk/assets/social-card.jpg">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <script>
   // Links to the Sound Lab from before it moved to lab.html.
   if (/[?&](tab|gen|model)=/.test(location.search)) location.replace("lab.html" + location.search);
 </script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
   :root {
     --ground: #0F141B; --panel: #161D27; --panel-2: #1C2532; --line: #2A3542; --line-soft: #202936;
-    --text: #E8ECF1; --soft: #C3CCD8; --muted: #8E9BAC; --readout: #BFD8E6;
+    --text: #E8ECF1; --soft: #C3CCD8; --muted: #8593A5; --readout: #BFD8E6;
     --accent: #FE6A37; --accent-ink: #1A0E06; --screen: #06080C;
     --display: "Saira Condensed", "Barlow Condensed", "Arial Narrow", sans-serif;
     --body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
     --mono: "IBM Plex Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+    --gutter: 16px;
     color-scheme: dark;
   }
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; -webkit-text-size-adjust: 100%; }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-  body { margin: 0; background: var(--ground); color: var(--text); font: 16px/1.6 var(--body); }
+  body { margin: 0; background: var(--ground); color: var(--text); font: 16px/1.6 var(--body); overflow-x: hidden; }
   a { color: var(--readout); text-underline-offset: 3px; }
   a:hover { color: var(--text); }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   button { font: inherit; color: inherit; }
   code, pre { font-family: var(--mono); }
   p code, li code, dd code { font-size: 0.88em; color: var(--readout); background: var(--panel-2); padding: 1px 5px; border-radius: 3px; overflow-wrap: anywhere; }
-  .wrap { width: min(1160px, 100% - 40px); margin-inline: auto; }
+  .wrap { width: min(1160px, 100% - 2 * var(--gutter)); margin-inline: auto; }
+  @media (min-width: 700px) { :root { --gutter: 24px; } }
   h1, h2, h3 { margin: 0; font-family: var(--display); text-wrap: balance; }
-  h2 { font-size: clamp(30px, 3.6vw, 44px); font-weight: 600; line-height: 1; letter-spacing: 0.01em; text-transform: uppercase; }
-  h3 { font-size: 23px; font-weight: 600; line-height: 1.1; letter-spacing: 0.01em; }
+  h2 { font-size: clamp(32px, 4vw, 48px); font-weight: 700; line-height: 0.95; letter-spacing: 0.005em; text-transform: uppercase; }
+  h3 { font-size: 22px; font-weight: 600; line-height: 1.1; letter-spacing: 0.01em; }
   p { margin: 0; }
+  .eyebrow { font: 500 12.5px/1.4 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin-bottom: 14px; }
 
-  /* ---- top bar ---- */
-  .top { position: sticky; top: 0; z-index: 10; background: rgba(15, 20, 27, 0.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
-  .top nav { display: flex; align-items: center; gap: 22px; min-height: 60px; }
-  .mark { display: inline-flex; align-items: center; gap: 9px; text-decoration: none; }
-  .mark img { display: block; }
-  .links { display: flex; align-items: center; gap: 20px; margin-left: auto; font-size: 15px; }
-  .links a { color: var(--muted); text-decoration: none; }
-  .links a:hover { color: var(--text); }
-  .links .lab { color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 6px 12px; white-space: nowrap; }
-  .links .lab:hover { border-color: var(--accent); }
-  @media (max-width: 760px) { .links .opt { display: none; } }
-  @media (max-width: 420px) { .links { gap: 14px; } .top nav { gap: 12px; } }
+  /* ---- site bar (shared with lab.html) ---- */
+  .site-top { position: sticky; top: 0; z-index: 20; background: rgba(15, 20, 27, 0.92); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  .site-nav { display: flex; align-items: center; gap: 20px; min-height: 60px; }
+  .site-mark { display: inline-flex; align-items: center; gap: 9px; text-decoration: none; flex: none; }
+  .site-mark img { display: block; }
+  .site-links { display: flex; align-items: center; gap: 22px; margin-left: auto; font-size: 15px; }
+  .site-links a { color: var(--muted); text-decoration: none; white-space: nowrap; }
+  .site-links a:hover, .site-links a[aria-current="page"] { color: var(--text); }
+  .site-links .site-lab { color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 6px 12px; }
+  .site-links .site-lab:hover, .site-links .site-lab[aria-current="page"] { border-color: var(--accent); }
+  @media (max-width: 820px) { .site-links .site-opt { display: none; } }
+  @media (max-width: 420px) { .site-links { gap: 14px; font-size: 14.5px; } .site-nav { gap: 12px; } .site-mark .word { width: 106px; height: auto; } }
 
-  .btn { display: inline-flex; align-items: center; gap: 9px; min-height: 46px; padding: 0 20px; border-radius: 4px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font-weight: 500; text-decoration: none; cursor: pointer; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 22px; border-radius: 4px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font-weight: 600; text-decoration: none; cursor: pointer; white-space: nowrap; }
   .btn:hover { border-color: var(--muted); color: var(--text); }
-  .btn.go { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
-  .btn.go:hover { filter: brightness(1.1); color: var(--accent-ink); }
+  .btn.go { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn.go:hover { filter: brightness(1.08); color: var(--accent-ink); }
   .btn[disabled] { opacity: 0.55; cursor: default; }
+  .btn svg { flex: none; }
   .tri { width: 0; height: 0; border-left: 10px solid currentColor; border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
   [aria-pressed="true"] > .tri { width: 10px; height: 10px; border: 0; background: currentColor; }
 
   /* ---- hero ---- */
-  .hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 52px; align-items: center; padding: 60px 0 68px; }
-  .hero h1 { font-size: clamp(50px, 7.4vw, 96px); font-weight: 700; line-height: 0.9; letter-spacing: 0.005em; text-transform: uppercase; }
-  .lede { margin-top: 24px; font-size: clamp(17px, 1.5vw, 19px); color: var(--soft); max-width: 34em; }
+  .hero { display: grid; grid-template-columns: minmax(0, 4.6fr) minmax(0, 7.4fr); gap: 48px; align-items: center; padding: 56px 0 64px; }
+  .hero h1 { font-size: clamp(48px, 6.2vw, 84px); font-weight: 700; line-height: 0.9; letter-spacing: 0.005em; text-transform: uppercase; }
+  .hero h1 em { font-style: normal; color: var(--accent); }
+  .lede { margin-top: 22px; font-size: clamp(17px, 1.45vw, 19px); color: var(--soft); max-width: 30em; }
   .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
-  .facts { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 26px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 14px; }
+  .facts { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 24px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 14px; }
   .facts li { padding-left: 14px; position: relative; }
   .facts li::before { content: ""; position: absolute; left: 0; top: 0.62em; width: 6px; height: 6px; background: var(--accent); }
 
-  .stage { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .film { margin: 0; }
+  .film .frame { position: relative; aspect-ratio: 16 / 9; background: var(--screen) center / cover no-repeat; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.8); }
+  .film video { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .film .ctl { position: absolute; display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: 15px; line-height: 1; }
+  .film .sound { top: 14px; left: 14px; background: var(--accent); color: var(--accent-ink); box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45); }
+  .film .sound:hover { filter: brightness(1.08); }
+  .film .sound[aria-pressed="true"] { background: rgba(6, 8, 12, 0.72); color: var(--text); }
+  .film .sound .state { display: inline-block; }
+  .film .pause { bottom: 14px; right: 14px; width: 44px; padding: 0; justify-content: center; background: rgba(6, 8, 12, 0.6); color: var(--text); }
+  .film .pause:hover { background: rgba(6, 8, 12, 0.85); }
+  .film figcaption { margin-top: 12px; font-size: 14px; color: var(--muted); line-height: 1.5; }
+  @media (max-width: 980px) { .hero { grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 36px 0 48px; } }
+  @media (max-width: 480px) { .film .ctl { min-height: 38px; font-size: 14px; padding: 0 13px; } .film .sound { top: 8px; left: 8px; } .film .sound .turn { display: none; } .film .sound .state::first-letter { text-transform: uppercase; } .film .pause { bottom: 8px; right: 8px; width: 38px; padding: 0; } }
+
+  /* ---- sections ---- */
+  section.part { padding: 72px 0; border-top: 1px solid var(--line); }
+  .part-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 16px 48px; align-items: end; margin-bottom: 32px; }
+  .part-head p { color: var(--soft); max-width: 36em; }
+  @media (max-width: 860px) { .part-head { grid-template-columns: minmax(0, 1fr); } section.part { padding: 52px 0; } }
+
+  /* ---- demo cards ---- */
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 1000px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 620px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  .card { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .card:has(.play[aria-pressed="true"]) { border-color: var(--accent); }
   .screen { position: relative; background: var(--screen); line-height: 0; }
   .screen canvas { display: block; width: 100%; height: auto; }
   .screen .wait { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; text-align: center; color: var(--muted); font-size: 14px; line-height: 1.4; }
   .head { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; background: #fff; opacity: 0; pointer-events: none; will-change: transform; }
   .playing .head { opacity: 0.9; }
+  .card .play { position: absolute; left: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 15px; border: 0; border-radius: 4px; background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: 14px; line-height: 1; cursor: pointer; }
+  .card .play[disabled] { background: var(--panel-2); color: var(--muted); cursor: default; }
+  .card .len { position: absolute; right: 10px; bottom: 10px; padding: 3px 5px; border-radius: 2px; background: rgba(6, 8, 12, 0.6); font: 11px/1 var(--mono); color: rgba(255, 255, 255, 0.85); }
+  .card .body { display: flex; flex-direction: column; gap: 7px; padding: 14px 16px 15px; flex: 1; }
+  .card .kind { font: 500 11.5px/1.3 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+  .card p { font-size: 14.5px; color: var(--soft); line-height: 1.5; }
+  .card .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line-soft); font-size: 13px; }
+  .card .foot code { font-size: 12.5px; color: var(--readout); overflow-wrap: anywhere; }
+  .card .foot a { white-space: nowrap; }
+
+  .more-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 28px; }
+  .more-row p { color: var(--muted); font-size: 15px; }
+  details.all { margin-top: 20px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+  details.all summary { cursor: pointer; padding: 14px 16px; font-weight: 600; list-style: none; }
+  details.all summary::-webkit-details-marker { display: none; }
+  details.all summary::before { content: ""; display: inline-block; margin-right: 10px; vertical-align: 1px; width: 0; height: 0; border-left: 7px solid var(--accent); border-top: 5px solid transparent; border-bottom: 5px solid transparent; transition: transform 120ms; }
+  details.all[open] summary::before { transform: rotate(90deg); }
+  details.all summary span { color: var(--muted); font-weight: 400; font-size: 14px; }
+  .all-list { padding: 0 16px 10px; }
+  .all-list .row { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 4px 24px; padding: 11px 0; border-top: 1px solid var(--line-soft); }
+  .all-list h3 { font-size: 15px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); line-height: 1.6; }
+  .all-list ul { display: flex; flex-wrap: wrap; gap: 2px 16px; list-style: none; margin: 0; padding: 0; }
+  .all-list li a { text-decoration: none; font-family: var(--mono); font-size: 13.5px; }
+  .all-list li a:hover { text-decoration: underline; }
+  @media (max-width: 640px) { .all-list .row { grid-template-columns: minmax(0, 1fr); } }
+
+  /* ---- how it works ---- */
+  .band { background: var(--panel); }
+  .points { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 28px; margin: 0 0 40px; padding: 0; list-style: none; }
+  .points li { border-top: 2px solid var(--accent); padding-top: 14px; color: var(--soft); font-size: 15px; line-height: 1.55; }
+  .points b { display: block; font: 600 21px/1.1 var(--display); letter-spacing: 0.02em; text-transform: uppercase; color: var(--text); margin-bottom: 6px; }
+  @media (max-width: 980px) { .points { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .points { grid-template-columns: minmax(0, 1fr); } }
+  .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+  @media (max-width: 940px) { .two { grid-template-columns: minmax(0, 1fr); } }
+
+  .stage { margin: 0; background: var(--ground); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .stage .label { padding: 9px 14px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
   .hz { position: absolute; left: 6px; padding: 2px 4px; border-radius: 2px; background: rgba(6, 8, 12, 0.6); font: 10px/1 var(--mono); color: rgba(255, 255, 255, 0.78); transform: translateY(-50%); pointer-events: none; }
   .lane { position: relative; border-top: 1px solid var(--line); background: var(--panel-2); line-height: 0; }
   .lane canvas { display: block; width: 100%; height: 64px; }
@@ -87,223 +162,233 @@
   .lane .key span::before { content: ""; display: inline-block; width: 12px; height: 2px; margin-right: 5px; vertical-align: 3px; background: var(--c); }
   .phases { position: relative; height: 26px; border-top: 1px solid var(--line-soft); font-size: 12px; color: var(--muted); }
   .phases span { position: absolute; top: 5px; padding-left: 6px; border-left: 1px solid var(--line); white-space: nowrap; line-height: 16px; }
-  .stage figcaption { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-top: 1px solid var(--line); font-size: 14px; color: var(--soft); line-height: 1.4; }
-  .stage figcaption .btn { min-height: 40px; flex: none; }
-  @media (max-width: 980px) { .hero { grid-template-columns: 1fr; gap: 36px; padding: 40px 0 52px; } }
+  .stage figcaption { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-top: 1px solid var(--line); font-size: 14px; color: var(--soft); line-height: 1.45; }
+  .stage figcaption .btn { min-height: 40px; padding: 0 16px; flex: none; }
   @media (max-width: 480px) { .phases .long { display: none; } }
 
-  /* ---- sections ---- */
-  section.part { padding: 64px 0; border-top: 1px solid var(--line); }
-  .part-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 20px 48px; align-items: end; margin-bottom: 30px; }
-  .part-head p { color: var(--soft); max-width: 36em; }
-  @media (max-width: 860px) { .part-head { grid-template-columns: 1fr; } section.part { padding: 48px 0; } }
-
-  /* ---- demo cards ---- */
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
-  .card { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
-  .card .screen .play { position: absolute; left: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; border: 0; border-radius: 4px; background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: 14px; line-height: 1; cursor: pointer; }
-  .card .screen .play[disabled] { background: var(--panel-2); color: var(--muted); cursor: default; }
-  .card .screen .len { position: absolute; right: 10px; bottom: 10px; padding: 3px 5px; border-radius: 2px; background: rgba(6, 8, 12, 0.6); font: 11px/1 var(--mono); color: rgba(255, 255, 255, 0.85); }
-  .card .body { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px 16px; flex: 1; }
-  .card .tags { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: 12.5px; color: var(--muted); }
-  .card .tags span:first-child { color: var(--readout); font-family: var(--mono); font-size: 12px; }
-  .card p { font-size: 14.5px; color: var(--soft); line-height: 1.5; }
-  .card .more { margin-top: auto; padding-top: 4px; font-size: 14px; }
-  @media (max-width: 380px) { .grid { grid-template-columns: 1fr; } }
-
-  .all { margin-top: 40px; }
-  .all > p { color: var(--soft); margin-bottom: 14px; }
-  .all .row { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 6px 24px; padding: 12px 0; border-top: 1px solid var(--line-soft); }
-  .all h3 { font-size: 16px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); line-height: 1.5; }
-  .all ul { display: flex; flex-wrap: wrap; gap: 4px 18px; list-style: none; margin: 0; padding: 0; }
-  .all li a { text-decoration: none; font-family: var(--mono); font-size: 13.5px; }
-  .all li a:hover { text-decoration: underline; }
-  @media (max-width: 640px) { .all .row { grid-template-columns: 1fr; } }
-
-  /* ---- Godot ---- */
-  .band { background: var(--panel); }
-  .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 48px; align-items: start; }
-  .two > div > p { color: var(--soft); margin-top: 18px; max-width: 34em; }
-  .steps { margin: 26px 0 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 16px; max-width: 34em; }
-  .steps li { counter-increment: step; display: grid; grid-template-columns: 30px 1fr; gap: 12px; font-size: 15px; color: var(--soft); }
-  .steps li::before { content: counter(step); font: 600 22px/1.15 var(--display); color: var(--accent); }
-  .steps b { display: block; color: var(--text); font-weight: 600; }
-  .code { margin: 0; background: var(--screen); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
-  .code figcaption { padding: 9px 14px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
-  .code pre { margin: 0; padding: 16px; overflow-x: auto; font-size: 13px; line-height: 1.6; color: #D5DEE8; tab-size: 4; }
+  .code { margin: 0; background: var(--screen); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; min-width: 0; }
+  .code figcaption { display: flex; justify-content: space-between; gap: 12px; padding: 9px 14px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+  .code pre { margin: 0; padding: 16px; overflow-x: auto; font-size: clamp(12px, 3.1vw, 13px); line-height: 1.6; color: #D5DEE8; tab-size: 4; }
   .code pre i { color: #7F8EA0; font-style: normal; }
   .code pre b { color: var(--accent); font-weight: 500; }
   .code pre u { color: #9AD0A0; text-decoration: none; }
-  .note { margin-top: 14px; font-size: 14px; color: var(--muted); }
-  @media (max-width: 900px) { .two { grid-template-columns: 1fr; gap: 32px; } }
+  .note { margin-top: 16px; font-size: 14px; color: var(--muted); }
 
   /* ---- model files ---- */
-  .file pre { max-height: 430px; overflow: auto; }
-  .others { margin-top: 22px; font-size: 14.5px; color: var(--soft); }
+  .files { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 40px; align-items: start; }
+  .files p { color: var(--soft); margin-top: 16px; max-width: 34em; }
+  .files .btn { margin-top: 22px; }
+  .file pre { max-height: 400px; overflow: auto; }
+  @media (max-width: 900px) { .files { grid-template-columns: minmax(0, 1fr); gap: 28px; } }
 
-  /* ---- inside ---- */
-  .specs { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
-  .spec { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 18px 18px 8px; }
-  .spec dl { margin: 12px 0 0; }
-  .spec dl div { display: grid; grid-template-columns: 96px 1fr; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line-soft); font-size: 14.5px; }
-  .spec dt { color: var(--muted); }
-  .spec dd { margin: 0; color: var(--soft); }
+  /* ---- get started ---- */
+  .start { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 40px; align-items: start; }
+  @media (max-width: 900px) { .start { grid-template-columns: minmax(0, 1fr); gap: 32px; } }
+  .honest { color: var(--soft); max-width: 34em; }
+  .honest + .code { margin-top: 20px; }
+  .docs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 560px) { .docs { grid-template-columns: minmax(0, 1fr); } }
+  .doc { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; text-decoration: none; color: var(--soft); font-size: 14px; line-height: 1.45; }
+  .doc:hover { border-color: var(--accent); color: var(--soft); }
+  .doc b { font: 600 19px/1.15 var(--display); letter-spacing: 0.02em; color: var(--text); }
+  .doc code { font-size: 12px; color: var(--muted); }
+  .doc.first { grid-column: 1 / -1; border-color: var(--accent); background: linear-gradient(90deg, rgba(254, 106, 55, 0.1), transparent 70%), var(--panel); }
+  .inside { margin: 28px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; font-size: 14.5px; color: var(--soft); }
+  .inside li { padding-left: 16px; position: relative; }
+  .inside li::before { content: ""; position: absolute; left: 0; top: 0.62em; width: 6px; height: 6px; background: var(--accent); }
+  .inside b { color: var(--text); font-weight: 600; }
 
-  footer { border-top: 1px solid var(--line); padding: 30px 0 46px; color: var(--muted); font-size: 14px; }
-  footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 28px; justify-content: space-between; }
-  footer p { max-width: 40em; }
+  footer { border-top: 1px solid var(--line); padding: 36px 0 48px; color: var(--muted); font-size: 14px; }
+  footer .wrap { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px 40px; align-items: start; }
+  footer .site-mark { margin-bottom: 12px; }
+  footer p { max-width: 36em; }
+  footer nav { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+  footer .tech { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 18px; padding-top: 18px; border-top: 1px solid var(--line-soft); font-family: var(--mono); font-size: 12.5px; }
+  @media (max-width: 640px) { footer .wrap { grid-template-columns: minmax(0, 1fr); } }
 </style>
 </head>
 <body>
-<header class="top"><nav class="wrap" aria-label="Page">
-  <a class="mark" href="./"><img src="assets/brusverk-symbol.png" width="27" height="34" alt=""><img src="assets/brusverk-wordmark-white.png" width="129" height="22" alt="Brusverk"></a>
-  <div class="links">
-    <a class="opt" href="#demos">Demos</a>
-    <a class="opt" href="#godot">In Godot</a>
-    <a class="opt" href="#files">Model files</a>
-    <a class="opt" href="#inside">What's inside</a>
+<header class="site-top"><nav class="wrap site-nav" aria-label="Site">
+  <a class="site-mark" href="./"><img src="assets/brusverk-symbol.png" width="27" height="34" alt=""><img class="word" src="assets/brusverk-wordmark-white.png" width="129" height="22" alt="Brusverk"></a>
+  <div class="site-links">
+    <a class="site-opt" href="./#demos">Demos</a>
+    <a class="site-opt" href="./#how">How it works</a>
+    <a class="site-opt" href="./#start">Get started</a>
     <a href="https://github.com/joakimeriksson/brusverk">GitHub</a>
-    <a class="lab" href="lab.html">Sound Lab</a>
+    <a class="site-lab" href="lab.html">Sound Lab</a>
   </div>
 </nav></header>
 
 <main>
   <section class="wrap hero">
     <div>
-      <h1>Game sound without sound files.</h1>
-      <p class="lede">Brusverk is a procedural audio library for games, written in Rust. Engines, weather, weapons and interface sounds are computed while the game runs, from the game's own state: throttle, speed, damage, distance. It plugs into Godot 4 as an audio stream, and it is running in this tab as WebAssembly.</p>
+      <p class="eyebrow">Procedural audio for Godot 4</p>
+      <h1>Game sound without <em>sound files.</em></h1>
+      <p class="lede">Brusverk synthesizes footsteps, wildlife, weather, music and engines while your game runs, driven by the game's own state. No recordings, and never the same twice.</p>
       <div class="actions">
-        <button class="btn go" id="hero-go" type="button" disabled><span class="tri"></span><span>Play the truck</span></button>
-        <a class="btn" href="lab.html">Open the Sound Lab</a>
-        <a class="btn" href="#godot">Use it in Godot</a>
+        <a class="btn go" href="https://github.com/joakimeriksson/brusverk/blob/main/docs/getting-started.md">Get started</a>
+        <a class="btn" href="#demos"><span class="tri"></span>Hear it live</a>
       </div>
       <ul class="facts">
-        <li id="fact-count">43 built-in generators</li>
-        <li id="fact-size">about 1 MB of WebAssembly</li>
-        <li>nothing is played from a recording</li>
+        <li id="fact-count">150+ sound generators</li>
+        <li>open source Rust</li>
         <li>MIT or Apache-2.0</li>
       </ul>
     </div>
-    <figure class="stage" id="demo-truck">
-      <div class="screen">
-        <canvas width="960" height="300" role="img" aria-label="Spectrogram of the heavy truck: a quiet idle, two rising pulls with a gear change between them, then the engine brake as the revs fall"></canvas>
-        <div class="wait">Loading the engine…</div>
-        <span class="hz" style="top:7.8%">10 kHz</span><span class="hz" style="top:46.3%">1 kHz</span><span class="hz" style="top:84.7%">100 Hz</span>
-        <div class="head"></div>
+    <figure class="film">
+      <div class="frame" style="background-image:url(assets/jungle-trailer-poster.webp)">
+        <video id="trailer" muted loop playsinline preload="none" poster="assets/jungle-trailer-poster.webp" aria-label="Trailer: a jungle platformer in Godot whose every sound is made by Brusverk">
+          <source src="assets/jungle-trailer.mp4" type="video/mp4">
+        </video>
+        <button class="ctl sound" id="trailer-sound" type="button" aria-pressed="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9h4l5-4v14l-5-4H4z"/><path class="waves" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" style="display:none"/><path class="cross" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 9l6 6M22 9l-6 6"/></svg>
+          <span class="turn">Turn </span><span class="state">sound on</span>
+        </button>
+        <button class="ctl pause" id="trailer-pause" type="button" aria-label="Pause the trailer">
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path class="bars" fill="currentColor" d="M3 2h3.5v12H3zM9.5 2H13v12H9.5z"/><path class="playicon" fill="currentColor" d="M4 2l10 6-10 6z" style="display:none"/></svg>
+        </button>
       </div>
-      <div class="lane">
-        <canvas width="960" height="128" role="img" aria-label="The two inputs that drive the sound over the same 14 seconds: throttle and engine speed"></canvas>
-        <div class="key"><span style="--c:var(--accent)">throttle</span><span style="--c:var(--readout)">rpm</span></div>
-      </div>
-      <div class="phases" aria-hidden="true">
-        <span style="left:0%">idle</span><span style="left:14.6%">pull</span><span style="left:37.5%">shift</span><span style="left:61.8%">lift off<span class="long" style="position:static;border:0;padding:0">: engine brake</span></span>
-      </div>
-      <figcaption>
-        <button class="btn play" type="button" aria-pressed="false" disabled><span class="tri"></span><span>Play</span></button>
-        <span class="cap">A heavy truck for 14 seconds. The picture is its spectrogram; the two lines under it are all the game has to supply.</span>
-      </figcaption>
+      <figcaption>A jungle platformer in Godot 4. Every sound in it, from the vine and the crocodile to the music, is computed live by Brusverk.</figcaption>
     </figure>
   </section>
+  <script>
+    // Autoplay the muted trailer unless the visitor asked for less motion or less data.
+    (() => {
+      const v = document.getElementById("trailer");
+      const calm = matchMedia("(prefers-reduced-motion: reduce)").matches || navigator.connection?.saveData;
+      if (!calm) { v.preload = "auto"; v.autoplay = true; v.play().catch(() => {}); }
+    })();
+  </script>
 
   <section class="part" id="demos"><div class="wrap">
     <div class="part-head">
-      <h2>Pick something to hear.</h2>
-      <p>Each picture is the spectrogram of the sound under it, computed in this tab when the page loaded. Press play and it is computed again, so the event sounds come out a little different each time. Nothing is downloaded except the engine.</p>
+      <h2>Hear it live.</h2>
+      <p>These sounds are computed in this tab by the same engine, compiled to WebAssembly. Each picture is the sound's spectrogram; press play and it is computed again from its inputs. Nothing is downloaded but the engine.</p>
     </div>
     <div class="grid" id="cards"></div>
-    <div class="all" id="all"><p>Every sound in the library opens in the Sound Lab, with its inputs as sliders and all of its parameters:</p></div>
-  </div></section>
-
-  <section class="part band" id="godot"><div class="wrap two">
-    <div>
-      <h2>Your game already has the inputs.</h2>
-      <p>A recorded engine loop has one speed. A generated one follows the game: the throttle, revs, slip and damage your physics already computes become the sound's inputs, every frame. In Godot 4 a generator is an <code>AudioStream</code>, so players, buses, 3D position and effects work the way they do for a sample.</p>
-      <ol class="steps">
-        <li><span><b>Build the extension.</b><code>cargo build -p brusverk-godot --release</code>, then point a <code>.gdextension</code> file at the library it produces.</span></li>
-        <li><span><b>Give a player a generator.</b>Pick a built-in one and a preset, or load a model file of your own.</span></li>
-        <li><span><b>Feed it your game state.</b>Set the inputs every physics frame. They all run from 0 to 1.</span></li>
-        <li><span><b>Tune it by ear.</b>Parameters show up in the Godot inspector. Or shape the sound in the <a href="lab.html">Sound Lab</a> and copy the values back with <code>set_params_json()</code>.</span></li>
-      </ol>
-      <p class="note">Tested with Godot 4.7 on macOS. Linux and Windows build from the same source but have not been tested here. Not using Godot? <code>brusverk-core</code> is plain Rust with no engine dependency, and the WebAssembly build has a C interface.</p>
+    <div class="more-row">
+      <a class="btn" href="lab.html">Open the Sound Lab</a>
+      <p>Play any sound with its inputs on sliders, tune its parameters and copy them into Godot.</p>
     </div>
-    <figure class="code">
-      <figcaption>GDScript: an engine that follows the game, and an explosion</figcaption>
-<pre><i># once: an engine on any AudioStreamPlayer, 2D or 3D</i>
-<b>var</b> gen := SoundGenerator.create(<u>"piston"</u>)
-gen.preset = <u>"Heavy truck"</u>
-gen.set_param(<u>"engine/external_rpm"</u>, 1)  <i># the game owns the revs</i>
-player.stream = gen
-player.play()
-
-<i># every frame: hand it what the physics already knows</i>
-<b>func</b> _physics_process(_dt):
-    <b>var</b> pb := player.get_stream_playback() <b>as</b> SoundGeneratorPlayback
-    pb.set_inputs({<u>"throttle"</u>: throttle, <u>"rpm"</u>: rpm, <u>"load"</u>: load})
-
-<i># an event: fired with what the game knows at that moment</i>
-<b>var</b> boom := SoundGenerator.create(<u>"explosion"</u>)
-boom.preset = <u>"Ship destroyed"</u>
-boom_player.stream = boom
-
-<b>func</b> explode(power: float, distance: float) -> void:
-    <i># power: glancing hit to full blast. distance: 0 point blank, 1 far off</i>
-    boom.set_start_input(<u>"power"</u>, power)
-    boom.set_start_input(<u>"distance"</u>, distance)
-    boom_player.play()  <i># `finished` fires when the tail has rung out</i></pre>
-    </figure>
+    <details class="all">
+      <summary>Browse every sound <span id="all-count"></span></summary>
+      <div class="all-list" id="all"></div>
+    </details>
   </div></section>
 
-  <section class="part" id="files"><div class="wrap two">
+  <section class="part band" id="how"><div class="wrap">
+    <div class="part-head">
+      <h2>Your game already knows how it should sound.</h2>
+      <p>In Godot a generator is an <code>AudioStream</code>, so players, buses, 3D position and effects work as they do for a sample. The difference is that it listens to the game.</p>
+    </div>
+    <ul class="points">
+      <li><b>Game state in, sound out</b>Hand the generator what your game already computes: speed, the ground underfoot, time of day, how close the danger is.</li>
+      <li><b>Continuous inputs</b>Inputs run from 0 to 1 and can change every frame. The sound follows smoothly instead of cutting between clips.</li>
+      <li><b>Endless variation</b>Nothing is a loop. No two footsteps, coins or bird songs come out the same, so the tenth one is not the first one again.</li>
+      <li><b>Named parameters</b>Every sound has presets and named parameters in the Godot inspector. Tune by ear in the Sound Lab and paste the JSON back.</li>
+    </ul>
+    <div class="two">
+      <figure class="code">
+        <figcaption><span>player.gd</span><span>GDScript</span></figcaption>
+<pre><b>extends</b> CharacterBody2D
+
+<b>func</b> _ready() -> <b>void</b>:
+    <i># A continuous sound: footsteps that follow the player</i>
+    <b>var</b> steps := SoundGenerator.create(<u>"footstep"</u>)
+    steps.set_preset(<u>"Close up"</u>)
+    $Steps.stream = steps        <i># any AudioStreamPlayer, 2D or 3D</i>
+    $Steps.play()
+    <i># An event sound: plays once per play()</i>
+    $Coin.stream = SoundGenerator.create(<u>"treasure"</u>)
+
+<b>func</b> _physics_process(_delta: <b>float</b>) -> <b>void</b>:
+    <b>var</b> moving := is_on_floor() <b>and</b> absf(velocity.x) > 10.0
+    <b>var</b> pb := $Steps.get_stream_playback() <b>as</b> SoundGeneratorPlayback
+    pb.set_inputs({
+        <u>"pace"</u>: 0.45 <b>if</b> moving <b>else</b> 0.0,  <i># steps by itself</i>
+        <u>"speed"</u>: absf(velocity.x) / 400.0,
+        <u>"surface"</u>: 0.1,                  <i># 0.1 is grass</i>
+    })
+
+<b>func</b> collect_coin() -> <b>void</b>:
+    $Coin.play()  <i># `finished` fires when it has rung out</i></pre>
+      </figure>
+      <figure class="stage" id="demo-truck">
+        <div class="label">The inputs and the sound: a heavy truck</div>
+        <div class="screen">
+          <canvas width="960" height="300" role="img" aria-label="Spectrogram of the heavy truck: a quiet idle, two rising pulls with a gear change between them, then the engine brake as the revs fall"></canvas>
+          <div class="wait">Loading the engine…</div>
+          <span class="hz" style="top:7.8%">10 kHz</span><span class="hz" style="top:46.3%">1 kHz</span><span class="hz" style="top:84.7%">100 Hz</span>
+          <div class="head"></div>
+        </div>
+        <div class="lane">
+          <canvas width="960" height="128" role="img" aria-label="The two inputs that drive the sound over the same 14 seconds: throttle and engine speed"></canvas>
+          <div class="key"><span style="--c:var(--accent)">throttle</span><span style="--c:var(--readout)">rpm</span></div>
+        </div>
+        <div class="phases" aria-hidden="true">
+          <span style="left:0%">idle</span><span style="left:14.6%">pull</span><span style="left:37.5%">shift</span><span style="left:61.8%">lift off<span class="long" style="position:static;border:0;padding:0">: engine brake</span></span>
+        </div>
+        <figcaption>
+          <button class="btn play" type="button" aria-pressed="false" disabled><span class="tri"></span><span>Play</span></button>
+          <span class="cap">The two lines at the bottom are all the game supplies. The picture above them is the sound that comes out.</span>
+        </figcaption>
+      </figure>
+    </div>
+  </div></section>
+
+  <section class="part" id="files"><div class="wrap files">
     <div>
-      <h2>Need a sound that isn't there? Write it as a text file.</h2>
-      <p>A model file is a graph of nodes (noise, filters, resonators, delays, a reverb) plus formulas that turn the inputs into control signals. It loads while the game runs, shows its parameters in the Godot inspector like a built-in generator, and costs about three times as much to compute.</p>
-      <p>This is <code>campfire.toml</code>, the file behind the campfire demo above. Sparks are random impulses, shaped into short bursts of noise and coloured by a filter that moves a little each time.</p>
-      <p><a class="btn" href="lab.html?model=campfire" style="margin-top:8px">Edit this file in the Sound Lab</a></p>
-      <p class="others" id="others"></p>
+      <h2>Missing a sound? Write it as a text file.</h2>
+      <p>A model file is a graph of nodes (noise, filters, resonators, delays, a reverb) plus formulas that turn the inputs into control signals. It loads while the game runs and shows its parameters in the Godot inspector, like a built-in generator.</p>
+      <p>This is <code>campfire.toml</code>, the file behind the campfire demo above.<span id="others"></span></p>
+      <a class="btn" href="lab.html?model=campfire">Edit it in the Sound Lab</a>
     </div>
     <figure class="code file">
-      <figcaption>models/campfire.toml</figcaption>
+      <figcaption><span>models/campfire.toml</span><span>TOML</span></figcaption>
       <pre id="toml">The file appears here once the engine has loaded.</pre>
     </figure>
   </div></section>
 
-  <section class="part" id="inside"><div class="wrap">
-    <div class="part-head">
-      <h2>What's inside.</h2>
-      <p>One Rust crate does the synthesis. Around it are a Godot 4 extension, the WebAssembly build this page runs, and the tools used to check every sound.</p>
+  <section class="part band" id="start"><div class="wrap start">
+    <div>
+      <h2>Get started.</h2>
+      <p class="honest" style="margin-top:18px">There are no prebuilt binaries yet: you build the Godot extension from source with Rust and cargo, which takes a minute or two. It is tested with Godot 4.7 on macOS; Linux and Windows build from the same source but have not been tested yet.</p>
+      <figure class="code">
+        <figcaption><span>Terminal</span><span>Rust stable</span></figcaption>
+<pre>git clone https://github.com/joakimeriksson/brusverk
+cd brusverk
+cargo build -p brusverk-godot --release</pre>
+      </figure>
+      <p class="note">Then point a <code>.gdextension</code> file at the library in <code>target/release</code>. The getting-started guide walks through it.</p>
+      <ul class="inside">
+        <li><b>Real-time safe.</b> No allocation, locks or blocking on the audio thread; parameter changes arrive over lock-free queues.</li>
+        <li><b>Not only Godot.</b> <code>brusverk-core</code> is plain Rust with no engine dependency, and the WebAssembly build has a C interface.</li>
+        <li><b>Checked by ear and by eye.</b> Realistic sounds are tuned against real recordings, and every sound is reviewed by spectrogram for dropouts, clipping and ringing.</li>
+      </ul>
     </div>
-    <div class="specs">
-      <div class="spec"><h3>Engines</h3><dl>
-        <div><dt>Piston</dt><dd>Each cylinder fires in order into one of two exhaust banks. The header and exhaust pipes are resonators with lengths in metres. Turbo, engine brake and diesel clatter for the heavy ones.</dd></div>
-        <div><dt>Layouts</dt><dd>Cross-plane and flat-plane V8, inline four and six, boxer four, V-twin, single, V12.</dd></div>
-        <div><dt>Fitted to</dt><dd>A recording of a Rover 3.5 V8: third-octave levels within about 4 dB at idle and at 3000 rpm.</dd></div>
-        <div><dt>Jet</dt><dd>A turbine with spool inertia, afterburner, wind and damage layers.</dd></div>
-      </dl></div>
-      <div class="spec"><h3>Event sounds</h3><dl>
-        <div><dt>Built from</dt><dd>Up to eight layers each: cracks, swept bodies, sub drops, debris and a reverb tail.</dd></div>
-        <div><dt>At trigger</dt><dd>The game passes power and distance. Every trigger varies slightly, so the tenth explosion is not the first one again.</dd></div>
-        <div><dt>Stereo</dt><dd>Sub and crack stay centred, noise and tail are spread. Width 0 gives exactly the mono sound.</dd></div>
-        <div><dt>Ending</dt><dd>The player emits <code>finished</code> when the tail has rung out, as it would for a sample.</dd></div>
-      </dl></div>
-      <div class="spec"><h3>Synth voice</h3><dl>
-        <div><dt>Voice</dt><dd>Three oscillators, a state-variable filter, two envelopes and an LFO. 32 voices.</dd></div>
-        <div><dt>Patches</dt><dd>59 parameters, stored as JSON or as a Godot resource.</dd></div>
-        <div><dt>Chip effects</dt><dd>11 presets in the sfxr tradition (pickup, laser, jump and so on), each reproducible from a seed.</dd></div>
-        <div><dt>Try it</dt><dd>The <a href="lab.html?tab=inst">Instrument</a> and <a href="lab.html?tab=sfx">Sound FX</a> tabs of the Sound Lab.</dd></div>
-      </dl></div>
-      <div class="spec"><h3>Under the hood</h3><dl>
-        <div><dt>Audio thread</dt><dd>No allocation, locks or blocking while rendering. Parameter changes arrive over lock-free queues.</dd></div>
-        <div><dt>Speed</dt><dd>Every built-in generator running at once renders 26 times faster than real time on one core of an Apple-silicon laptop.</dd></div>
-        <div><dt>Checked</dt><dd>More than 200 automated tests. Every sound is reviewed by spectrogram for dropouts, clipping and ringing, and the audio of this site is measured in a real browser.</dd></div>
-        <div><dt>Size</dt><dd id="spec-size">The core crate has no engine dependencies. The web build is about 1 MB.</dd></div>
-      </dl></div>
+    <div class="docs">
+      <a class="doc first" href="https://github.com/joakimeriksson/brusverk/blob/main/docs/getting-started.md"><b>Getting started</b>Build the extension, add it to a Godot project and play your first generated sound.<code>docs/getting-started.md</code></a>
+      <a class="doc" href="https://github.com/joakimeriksson/brusverk/blob/main/docs/godot-api.md"><b>Godot API</b><span>SoundGenerator, its playback, inputs, presets and events.</span><code>docs/godot-api.md</code></a>
+      <a class="doc" href="https://github.com/joakimeriksson/brusverk/blob/main/docs/sound-catalog.md"><b>Sound catalog</b><span>Every generator with its inputs and presets.</span><code>docs/sound-catalog.md</code></a>
+      <a class="doc" href="https://github.com/joakimeriksson/brusverk/blob/main/docs/rust.md"><b>Rust</b><span>Use the engine directly from your own Rust code.</span><code>docs/rust.md</code></a>
+      <a class="doc" href="https://github.com/joakimeriksson/brusverk/blob/main/docs/web.md"><b>Web</b><span>The WebAssembly build that runs this page.</span><code>docs/web.md</code></a>
+      <a class="doc" href="https://github.com/joakimeriksson/brusverk/blob/main/README.md"><b>README</b><span>The overview, the project layout and how to contribute.</span><code>README.md</code></a>
+      <a class="doc" href="lab.html"><b>Sound Lab</b><span>Find a sound, shape it by ear and copy its settings.</span><code>lab.html</code></a>
     </div>
   </div></section>
 </main>
 
 <footer><div class="wrap">
-  <p>Brusverk is Swedish: <i>brus</i> is noise, and a <i>verk</i> is a works, as in a mill. Licensed <a href="https://github.com/joakimeriksson/brusverk/blob/main/LICENSE-MIT">MIT</a> or <a href="https://github.com/joakimeriksson/brusverk/blob/main/LICENSE-APACHE">Apache-2.0</a>, whichever you prefer.</p>
-  <p><a href="lab.html">Sound Lab</a> &nbsp; <a href="https://github.com/joakimeriksson/brusverk">Source on GitHub</a></p>
+  <div>
+    <a class="site-mark" href="./"><img src="assets/brusverk-symbol.png" width="22" height="28" alt="" loading="lazy"><img src="assets/brusverk-wordmark-white.png" width="106" height="18" alt="Brusverk" loading="lazy"></a>
+    <p>Brusverk is Swedish: <i>brus</i> is noise, and a <i>verk</i> is a works, as in a mill. Licensed <a href="https://github.com/joakimeriksson/brusverk/blob/main/LICENSE-MIT">MIT</a> or <a href="https://github.com/joakimeriksson/brusverk/blob/main/LICENSE-APACHE">Apache-2.0</a>, whichever you prefer.</p>
+  </div>
+  <nav aria-label="Footer">
+    <a href="https://github.com/joakimeriksson/brusverk">GitHub</a>
+    <a href="https://github.com/joakimeriksson/brusverk/blob/main/docs/getting-started.md">Docs</a>
+    <a href="lab.html">Sound Lab</a>
+  </nav>
+  <div class="tech"><span>MIT OR Apache-2.0</span><span>Rust</span><span>Godot 4</span><span>WebAssembly</span></div>
 </div></footer>
 
 <script type="module">
@@ -321,7 +406,36 @@ const el = (tag, attrs = {}, ...children) => {
   return node;
 };
 
-// ---- the hero is in the markup; the cards are built from the same list ----
+// ---- the trailer ----
+const video = document.getElementById("trailer");
+const soundBtn = document.getElementById("trailer-sound"), pauseBtn = document.getElementById("trailer-pause");
+function setVideoSound(on) {
+  video.muted = !on;
+  soundBtn.setAttribute("aria-pressed", String(on));
+  soundBtn.querySelector(".turn").textContent = on ? "" : "Turn ";
+  soundBtn.querySelector(".state").textContent = on ? "Sound off" : "sound on";
+  soundBtn.querySelector(".waves").style.display = on ? "" : "none";
+  soundBtn.querySelector(".cross").style.display = on ? "none" : "";
+}
+function showPaused(paused) {
+  pauseBtn.setAttribute("aria-label", paused ? "Play the trailer" : "Pause the trailer");
+  pauseBtn.querySelector(".bars").style.display = paused ? "none" : "";
+  pauseBtn.querySelector(".playicon").style.display = paused ? "" : "none";
+}
+soundBtn.addEventListener("click", () => {
+  if (video.muted) {
+    stop();                                // one sound at a time
+    setVideoSound(true);
+    video.currentTime = 0;                 // hear it from the start
+    video.play().catch(() => {});
+  } else setVideoSound(false);
+});
+pauseBtn.addEventListener("click", () => { if (video.paused) video.play().catch(() => {}); else video.pause(); });
+video.addEventListener("play", () => showPaused(false));
+video.addEventListener("pause", () => showPaused(true));
+showPaused(video.paused && !video.autoplay);
+
+// ---- the truck is in the markup; the cards are built from the same list ----
 {
   const root = document.getElementById("demo-truck");
   views.set("truck", { demo: DEMOS[0], root, canvas: root.querySelector(".screen canvas"), button: root.querySelector(".play"), head: root.querySelector(".head"), cap: root.querySelector(".cap") });
@@ -329,13 +443,13 @@ const el = (tag, attrs = {}, ...children) => {
 const cards = document.getElementById("cards");
 for (const demo of DEMOS.slice(1)) {
   const canvas = el("canvas", { width: 480, height: 170, role: "img", "aria-label": `Spectrogram of ${demo.title}` });
-  const button = el("button", { class: "play", type: "button", "aria-pressed": "false", disabled: "" }, el("span", { class: "tri" }), el("span", { text: "Play" }));
-  const screen = el("div", { class: "screen" }, canvas, el("div", { class: "wait", text: "…" }), el("div", { class: "head" }), button, el("span", { class: "len", text: `${demo.seconds} s` }));
+  const button = el("button", { class: "play", type: "button", "aria-pressed": "false", "aria-label": `Play: ${demo.title}`, disabled: "" }, el("span", { class: "tri" }), el("span", { text: "Play" }));
+  const screen = el("div", { class: "screen" }, canvas, el("div", { class: "wait", text: "Computing…" }), el("div", { class: "head" }), button, el("span", { class: "len", text: `${demo.seconds} s` }));
   const body = el("div", { class: "body" },
-    el("div", { class: "tags" }, ...demo.tags.map((t) => el("span", { text: t }))),
+    el("span", { class: "kind", text: demo.kind }),
     el("h3", { text: demo.title }),
     el("p", { text: demo.text }),
-    el("a", { class: "more", href: demo.lab, text: "Change it in the Sound Lab" }));
+    el("div", { class: "foot" }, el("code", { text: demo.gens, title: `inputs: ${demo.inputs}` }), el("a", { href: demo.lab, text: "Tweak it in the Lab" })));
   const root = el("article", { class: "card", id: `demo-${demo.id}` }, screen, body);
   cards.append(root);
   views.set(demo.id, { demo, root, canvas, button, head: screen.querySelector(".head") });
@@ -348,11 +462,11 @@ function compute(view) {
   g.putImageData(new ImageData(spectrogram(result.left, result.right, canvas.width, canvas.height), canvas.width, canvas.height), 0, 0);
   view.root.querySelector(".wait")?.remove();
   state.demos[view.demo.id] = { peak: +result.peak.toFixed(3), ms: Math.round(result.ms) };
-  if (view.cap) view.cap.textContent = `A heavy truck for ${view.demo.seconds} seconds, computed in this tab in ${Math.max(1, Math.round(result.ms))} ms. The picture is its spectrogram; the two lines under it are all the game has to supply.`;
+  if (view.cap) view.cap.textContent = `The two lines at the bottom are all the game supplies. The picture above them is the ${view.demo.seconds} seconds of sound that come out, computed in this tab in ${Math.max(1, Math.round(result.ms))} ms.`;
   return result;
 }
 
-// The inputs that drive the hero sound, on the same time axis as its spectrogram.
+// The inputs that drive the truck, on the same time axis as its spectrogram.
 function drawLane() {
   const canvas = document.querySelector("#demo-truck .lane canvas"), g = canvas.getContext("2d");
   const { keys } = DEMOS[0].tracks[0], seconds = DEMOS[0].seconds, css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -381,15 +495,14 @@ function stop() {
   setPressed(view, false);
 }
 function setPressed(view, on) {
-  for (const b of view.demo.id === "truck" ? [view.button, document.getElementById("hero-go")] : [view.button]) {
-    b.setAttribute("aria-pressed", String(on));
-    b.lastElementChild.textContent = on ? "Stop" : b.id === "hero-go" ? "Play the truck" : "Play";
-  }
+  view.button.setAttribute("aria-pressed", String(on));
+  view.button.lastElementChild.textContent = on ? "Stop" : "Play";
 }
 async function play(view) {
   const same = current && current.view === view;
   stop();
   if (same) return;
+  if (!video.muted) setVideoSound(false);   // one sound at a time
   if (!ctx) {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     const tap = ctx.createAnalyser();
@@ -417,31 +530,33 @@ async function play(view) {
 state.play = (id) => play(views.get(id));
 
 // ---- the lists that need the library ----
-function fillFromLibrary(bytes) {
-  const { library } = eng, mb = (bytes / 1048576).toFixed(1);
-  document.getElementById("fact-count").textContent = `${library.models.length} built-in generators`;
-  document.getElementById("fact-size").textContent = `${mb} MB of WebAssembly`;
-  document.getElementById("spec-size").textContent = `The core crate has no engine dependencies. The web build is ${mb} MB.`;
+const CATEGORIES = {
+  nature: "Nature", animals: "Animals", jungle: "Jungle", landscape: "Landscape", water: "Water", foley: "Footsteps",
+  materials: "Materials", music: "Music", ui: "Interface", platformer: "Platformer", voice: "Voices", creatures: "Creatures",
+  chip: "Chip sound", machines: "Machines", vehicles: "Vehicles", ambient: "Ambience", sport: "Sport", fx: "Effects and events",
+};
+function fillFromLibrary() {
+  const { library } = eng, count = library.models.length;
+  document.getElementById("fact-count").textContent = `${count} sound generators`;
+  document.getElementById("all-count").textContent = `(${count} built in, ${library.examples.length} model files)`;
   const all = document.getElementById("all");
-  const titles = { vehicles: "Vehicles", nature: "Nature", ambient: "Ambient", fx: "Effects and events" };
   const row = (title, items) => all.append(el("div", { class: "row" }, el("h3", { text: title }), el("ul", {}, ...items)));
-  for (const [key, title] of Object.entries(titles)) {
+  const known = Object.keys(CATEGORIES), cats = [...known, ...new Set(library.models.map((m) => m.category).filter((c) => !known.includes(c)))];
+  for (const key of cats) {
     const items = library.models.filter((m) => m.category === key).map((m) =>
       el("li", {}, el("a", { href: `lab.html?gen=${encodeURIComponent(m.name)}`, title: `${m.doc} (${m.presets.length} ${m.presets.length === 1 ? "preset" : "presets"})`, text: m.name })));
-    if (items.length) row(title, items);
+    if (items.length) row(CATEGORIES[key] || key, items);
   }
-  row("From model files", library.examples.map((e) => el("li", {}, el("a", { href: `lab.html?model=${encodeURIComponent(e.name)}`, text: e.name }))));
+  row("Model files", library.examples.map((e) => el("li", {}, el("a", { href: `lab.html?model=${encodeURIComponent(e.name)}`, text: e.name }))));
   const fire = library.examples.find((e) => e.name === "campfire");
   if (fire) document.getElementById("toml").textContent = fire.text.trim();
-  const others = document.getElementById("others");
-  others.textContent = `${library.nodes.length} kinds of node are available. ${library.examples.length - 1} more example files come with the library; they are in the list under the demos.`;
+  document.getElementById("others").textContent = ` ${library.nodes.length} kinds of node are available, and ${library.examples.length - 1} more example files come with the library.`;
 }
 
 function fail(message) {
   state.error = message;
   document.querySelectorAll(".wait").forEach((w) => { w.textContent = "This sound could not be computed here."; });
-  const cap = views.get("truck").cap;
-  cap.textContent = `The engine did not load in this browser (${message}), so the sounds on this page are unavailable.`;
+  views.get("truck").cap.textContent = `The engine did not load in this browser (${message}), so the sounds on this page are unavailable. The trailer above still plays.`;
 }
 
 drawLane();
@@ -450,14 +565,13 @@ try {
   if (!response.ok) throw new Error(`${response.status} for ${WASM_URL}`);
   const bytes = await response.arrayBuffer();
   eng = engine((await WebAssembly.instantiate(bytes, {})).instance.exports);
-  fillFromLibrary(bytes.byteLength);
-  // One at a time, yielding in between, so the page stays responsive while the pictures arrive.
-  for (const view of views.values()) {
+  fillFromLibrary();
+  // Cards first (they are what a visitor came to hear), one at a time, yielding in between
+  // so the page stays responsive while the pictures arrive.
+  for (const view of [...views.values()].slice(1).concat(views.get("truck"))) {
     compute(view);
-    for (const b of view.demo.id === "truck" ? [view.button, document.getElementById("hero-go")] : [view.button]) {
-      b.disabled = false;
-      b.addEventListener("click", () => play(view));
-    }
+    view.button.disabled = false;
+    view.button.addEventListener("click", () => play(view));
     await new Promise((r) => setTimeout(r));
   }
   state.ready = true;
