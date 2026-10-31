@@ -4,9 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Brusverk Sound Lab</title>
-<meta name="description" content="Procedural game audio: jet engines, a library of sound generators (wind, rain, fire, engines, crowds...) you can also define in config files, sfxr-style sound effects and a playable synth, all running the Rust brusverk engine as WebAssembly in your browser. Tune and export JSON for Godot.">
+<meta name="description" content="Play every Brusverk sound in the browser: nature, animals, footsteps, music, interface sounds and engines, with their inputs on sliders. Tune the parameters and copy them into Godot. Runs the Rust engine as WebAssembly.">
 <meta property="og:title" content="Brusverk Sound Lab">
-<meta property="og:description" content="Rust game-audio synth compiled to WebAssembly: engines, sound effects, instruments.">
+<meta property="og:description" content="Play and tune procedural game sounds in the browser: nature, animals, footsteps, music and engines. Rust compiled to WebAssembly.">
+<meta property="og:image" content="https://joakimeriksson.github.io/brusverk/assets/social-card.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0F141B">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -37,8 +40,20 @@
   .brand { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin-right: 8px; }
   .brand h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 28px; letter-spacing: 0.02em; text-transform: uppercase; line-height: 1; }
   .brand .sub { color: var(--muted); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
-  .brand .home { align-self: center; line-height: 0; }
-  .brand .sub a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--accent); }
+
+  /* ---- site bar (same as index.html) ---- */
+  .site-top { position: sticky; top: 0; z-index: 20; background: rgba(15, 20, 27, 0.92); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); font-size: 15px; line-height: 1.6; }
+  .site-nav { display: flex; align-items: center; gap: 20px; min-height: 60px; width: min(1180px, 100% - 32px); margin-inline: auto; }
+  @media (min-width: 700px) { .site-nav { width: min(1180px, 100% - 40px); } }
+  .site-mark { display: inline-flex; align-items: center; gap: 9px; text-decoration: none; flex: none; }
+  .site-mark img { display: block; }
+  .site-links { display: flex; align-items: center; gap: 22px; margin-left: auto; }
+  .site-links a { color: var(--muted); text-decoration: none; white-space: nowrap; }
+  .site-links a:hover, .site-links a[aria-current="page"] { color: var(--text); }
+  .site-links .site-lab { color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 6px 12px; }
+  .site-links .site-lab:hover, .site-links .site-lab[aria-current="page"] { border-color: var(--accent); }
+  @media (max-width: 820px) { .site-links .site-opt { display: none; } }
+  @media (max-width: 420px) { .site-links { gap: 14px; font-size: 14.5px; } .site-nav { gap: 12px; } .site-mark .word { width: 106px; height: auto; } }
   .tabs { display: flex; gap: 2px; background: var(--panel); border: 1px solid var(--line-soft); border-radius: 6px; padding: 3px; }
   .tab-btn { border: 0; background: transparent; border-radius: 4px; padding: 7px 16px; cursor: pointer; color: var(--muted);
     font-family: var(--display); font-size: 16px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
@@ -189,15 +204,26 @@
   @media (max-width: 620px) {
     .hero, .sfx-grid, .gen-grid { grid-template-columns: 1fr; }
     .brand h1 { font-size: 22px; }
-    .tab-btn { padding: 7px 10px; font-size: 14px; }
+    .tabs { width: 100%; }
+    .tab-btn { flex: 1 1 auto; justify-content: center; padding: 7px 4px; font-size: 13.5px; letter-spacing: 0.04em; gap: 6px; }
   }
   @media (prefers-reduced-motion: reduce) { .btn, .toast, .pbtn { transition: none; } .pbtn.fire .flash { animation: none; } }
 </style>
 </head>
 <body>
+<header class="site-top"><nav class="site-nav" aria-label="Site">
+  <a class="site-mark" href="./"><img src="assets/brusverk-symbol.png" width="27" height="34" alt=""><img class="word" src="assets/brusverk-wordmark-white.png" width="129" height="22" alt="Brusverk"></a>
+  <div class="site-links">
+    <a class="site-opt" href="./#demos">Demos</a>
+    <a class="site-opt" href="./#how">How it works</a>
+    <a class="site-opt" href="./#start">Get started</a>
+    <a href="https://github.com/joakimeriksson/brusverk">GitHub</a>
+    <a class="site-lab" href="lab.html" aria-current="page">Sound Lab</a>
+  </div>
+</nav></header>
 <div class="wrap">
   <header class="bar">
-    <div class="brand"><a class="home" href="./" title="Brusverk: back to the front page"><img src="assets/brusverk-symbol.png" width="22" height="28" alt="Brusverk"></a><h1>Sound Lab</h1><span class="sub"><a href="./">Brusverk</a> · procedural audio for games</span></div>
+    <div class="brand"><h1>Sound Lab</h1><span class="sub">Find a sound, shape it, copy it into Godot</span></div>
     <div class="tabs" role="tablist" aria-label="Sound categories">
       <button class="tab-btn" role="tab" data-k="engines" aria-selected="true" aria-controls="tab-engines">Engines</button>
       <button class="tab-btn" role="tab" data-k="models" aria-selected="false" aria-controls="tab-models">Generators</button>
