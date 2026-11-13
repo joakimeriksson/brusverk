@@ -133,7 +133,7 @@ There are two tiers behind the same `SoundGenerator` class:
 
 | Tier | What | Cost |
 |---|---|---|
-| **Native** | The generator library in Rust, 156 generators listed in the [catalog](sound-catalog.md), each with presets | Every continuous generator at once uses a fraction of one core; idle events cost nothing |
+| **Native** | The generator library in Rust, 220 generators listed in the [catalog](sound-catalog.md), each with presets | Every continuous generator at once uses a fraction of one core; idle events cost nothing |
 | **Model files** | Your own, as TOML or JSON: a graph of nodes plus control formulas. See [`models/README.md`](../models/README.md) and the examples in [`models/`](../models/) | About 2.5x a native generator |
 
 `gen.get_input_names()` tells you what a model wants; params appear in the inspector under

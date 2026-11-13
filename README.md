@@ -83,7 +83,7 @@ machine you build it on. A web build of the extension is experimental
 
 ## What's in the box
 
-156 native generators in 18 families, plus 14 example model files. The full list, with every
+220 native generators in 20 families, plus 14 example model files. The full list, with every
 input and preset, is in the [sound catalog](docs/sound-catalog.md).
 
 | Family | Some of its generators | What it does |
