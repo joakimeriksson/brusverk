@@ -207,4 +207,10 @@ registry!(
     jungle_creatures::piranha::Piranha,
     chip::ChipSfx,
     chip::SidChip,
+    music::styles::CozyMusic,
+    music::styles::ExploreMusic,
+    music::styles::ActionMusic,
+    music::styles::FantasyMusic,
+    music::styles::TitleMusic,
+    music::styles::ChipMusic,
 );

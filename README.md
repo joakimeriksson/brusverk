@@ -95,7 +95,7 @@ input and preset, is in the [sound catalog](docs/sound-catalog.md).
 | jungle | `parrot`, `toucan`, `jaguar`, `crocodile`, `piranha` | Rainforest creature calls |
 | platformer | `vine`, `rope_bridge`, `boulder`, `stone_door`, `quicksand`, `climb` | Movement and temple traps for adventure games |
 | foley, materials | `footstep`, `strike`, `roll` | Footsteps on nine surfaces; struck and rolling wood, metal, glass, stone |
-| music | `jungle_music`, `treasure`, `jungle_sting`, `jungle_ui` | Endless adaptive music and pickup jingles on modelled marimba, kalimba and flute |
+| music | `jungle_music`, `cozy_music`, `fantasy_music`, `action_music`, `explore_music`, `title_music`, `chip_music`, `jungle_sting` | Endless adaptive music in seven styles on modelled instruments (and the SID chip), with stings in key and on the beat; see [docs/music.md](docs/music.md) |
 | ui, chip | `ui_click`, `ui_coin`, `ui_level_up`, `chip_sfx`, `sid` | Menu and game feedback in several styles; an emulated C64 SID chip |
 | voice | `babble` | Dialogue babble that types out with the text |
 | machines | `train`, `clock`, `music_box`, `gears`, `elevator`, `conveyor` | Mechanisms and machinery |

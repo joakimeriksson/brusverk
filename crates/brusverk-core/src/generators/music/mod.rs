@@ -46,8 +46,13 @@
 //!     _pb.set_input("time_of_day", world.time_of_day)  # the same value the jungle ambience gets
 //! ```
 
+pub mod adaptive;
+pub mod band;
+pub mod chip_band;
 pub mod composer;
 pub mod instruments;
+pub mod styles;
+pub mod theory;
 
 use composer::{Arrangement, Composer, Ev, Events, Inst, Layer, Scene};
 use instruments::{Drone, Flute, GrainVoice, PadVoice, StruckPool, BASS, CABASA, HAND_BASS, HAND_TONE, KALIMBA, LOG_DRUM, MARIMBA, SHAKER};

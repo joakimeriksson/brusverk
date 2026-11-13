@@ -3,7 +3,7 @@
 <!-- Generated from the code. Do not edit by hand: change the generators, then run
      cargo run -p brusverk-core --example catalog --release > docs/sound-catalog.md -->
 
-Every sound Brusverk ships, generated from the code. There are **156 native generators** (69 continuous, 87 events) in 18 families, with 741 presets between them (each counts its `Default`), and **14 model files** in [`models/`](../models/).
+Every sound Brusverk ships, generated from the code. There are **162 native generators** (75 continuous, 87 events) in 18 families, with 779 presets between them (each counts its `Default`), and **14 model files** in [`models/`](../models/).
 
 To regenerate this page after changing a generator, from the repository root:
 
@@ -36,7 +36,7 @@ cargo run -p brusverk-core --example catalog --release > docs/sound-catalog.md
 | [platformer](#family-platformer) | 13 | 8 | 5 |
 | [foley](#family-foley) | 1 | 1 | 0 |
 | [materials](#family-materials) | 2 | 1 | 1 |
-| [music](#family-music) | 4 | 1 | 3 |
+| [music](#family-music) | 10 | 7 | 3 |
 | [ui](#family-ui) | 19 | 0 | 19 |
 | [chip](#family-chip) | 2 | 1 | 1 |
 | [voice](#family-voice) | 1 | 0 | 1 |
@@ -45,7 +45,7 @@ cargo run -p brusverk-core --example catalog --release > docs/sound-catalog.md
 | [sport](#family-sport) | 1 | 1 | 0 |
 | [ambient](#family-ambient) | 5 | 5 | 0 |
 | [fx](#family-fx) | 34 | 1 | 33 |
-| **total** | **156** | **69** | **87** |
+| **total** | **162** | **75** | **87** |
 | [model files](#model-files) | 14 | | |
 
 ## Family: nature
@@ -1187,6 +1187,12 @@ Params (12): `material/kind`, `body/pitch_semitones`, `body/ring`, `body/modes`,
 | [`jungle_sting`](#jungle_sting) | event | 7 | Short cheerful adventure music stings (1.5-4 s) on marimba, kalimba, slit drum, shaker and flute: level start, secret found, checkpoint, oops, level complete, extra life. |
 | [`jungle_ui`](#jungle_ui) | event | 5 | Menu sounds in the jungle kit's voice: move (a wooden tick), select (a marimba pluck), back, pause (a soft kalimba chord). |
 | [`jungle_music`](#jungle_music) | continuous | 7 | Endless, cheerful jungle-adventure music composed live from a seed and played by modelled instruments (marimba, kalimba, log drum, hand drum, shaker, bamboo flute, bass, pad). |
+| [`cozy_music`](#cozy_music) | continuous | 8 | Endless cozy village / farming-day music on a nylon guitar, ukulele, accordion, bamboo flute and plucked bass, with cajon, shaker and tambourine. |
+| [`explore_music`](#explore_music) | continuous | 7 | Endless calm exploration music: soft pads, a sparse felt-piano melody answered by celesta, a slow harp, strings and a soft choir, a frame-drum pulse at the highest intensity. |
+| [`action_music`](#action_music) | continuous | 6 | Endless tension-to-action music: from a drone, tremolo strings and a heartbeat (calm) to a staccato string ostinato, driving low strings, big drums and toms, a soaring string melody and choir (full), with risers into each phrase at the top. |
+| [`fantasy_music`](#fantasy_music) | continuous | 7 | Endless fantasy / RPG music. |
+| [`title_music`](#title_music) | continuous | 5 | Endless menu / title theme: a felt-piano melody answered by strings, harp arpeggios, celesta sparkle, low strings and soft big drums; the choir joins at the top. |
+| [`chip_music`](#chip_music) | continuous | 5 | Endless chiptune on the modelled SID chip (C64 style): a pulse lead with PWM and vibrato, a plucky pulse bass, and one voice for the chords (50 Hz arpeggios) and drums (noise and pulse tables), as a C64 music player drives it. |
 
 ### `treasure`
 
@@ -1244,6 +1250,114 @@ Inputs:
 Presets (7): `Default`, `Explore`, `Chase`, `Night`, `Temple`, `Cave`, `Title`
 
 Params (19): `music/tempo_bpm`, `music/chase_tempo`, `music/key`, `music/seed`, `music/swing`, `music/humanize`, `mix/perc`, `mix/bass`, `mix/harmony`, `mix/lead`, `mix/pad`, `mix/ambience_friendly`, `scene/intensity`, `scene/danger`, `scene/night`, `scene/underground`, `space/room`, `space/width`, `master/gain`
+
+### `cozy_music`
+
+*Continuous.* Endless cozy village / farming-day music on a nylon guitar, ukulele, accordion, bamboo flute and plucked bass, with cajon, shaker and tambourine. Morning picks and the flute sings, the day strums with the accordion leading, evening is a waltz, night a celesta lullaby. Inputs: intensity (layers), danger, mood, energy, time_of_day, underground (indoors), variation; stings via trigger(). Changes land on the bar.
+
+Inputs:
+
+- `intensity` (0.3): 0 calm (few layers) .. 0.33 .. 0.66 .. 1 full; rising lands on the next bar, falling on the next phrase
+- `danger` (0): 0 safe .. 0.4 tense (darker mode, tension layer) .. 0.7+ danger; lands on the next bar
+- `mood` (0.6): 0 dark/minor (Phrygian, Aeolian) .. 0.5 (Dorian, Mixolydian) .. 1 bright/major (Ionian, Lydian); at phrase starts
+- `energy` (0.5): Tempo and drive: 0 slower (-12 %) and plainer .. 1 faster (+12 %) and busier
+- `time_of_day` (0.5): 0 midnight, 0.25 06:00, 0.5 noon, 0.77 18:30 (as the ambiences); styles change their band with it
+- `underground` (0): 0 outdoors .. 1 indoors / a cave / a dungeon (the style decides); at phrase starts
+- `variation` (0): Which tune, 0..1 in eight steps (a location's theme); the new tune starts at the next phrase
+
+Presets (8): `Default`, `Morning`, `Day`, `Market`, `Evening`, `Night`, `Indoors`, `Rainy day`
+
+Params (25): `music/tempo_scale`, `music/key`, `music/seed`, `feel/swing`, `feel/humanize`, `mix/lead`, `mix/counter`, `mix/comp`, `mix/bass`, `mix/pad`, `mix/perc`, `mix/tension`, `scene/intensity`, `scene/danger`, `scene/mood`, `scene/energy`, `scene/daypart`, `scene/underground`, `scene/variation`, `sting/kind`, `sting/level`, `sting/duck`, `space/room`, `space/width`, `master/gain`
+
+### `explore_music`
+
+*Continuous.* Endless calm exploration music: soft pads, a sparse felt-piano melody answered by celesta, a slow harp, strings and a soft choir, a frame-drum pulse at the highest intensity. Mood runs from Lydian wonder to Aeolian; danger brings a drone and tremolo strings; underground is a bare cave with a long echo. Changes land on the bar.
+
+Inputs:
+
+- `intensity` (0.3): 0 calm (few layers) .. 0.33 .. 0.66 .. 1 full; rising lands on the next bar, falling on the next phrase
+- `danger` (0): 0 safe .. 0.4 tense (darker mode, tension layer) .. 0.7+ danger; lands on the next bar
+- `mood` (0.6): 0 dark/minor (Phrygian, Aeolian) .. 0.5 (Dorian, Mixolydian) .. 1 bright/major (Ionian, Lydian); at phrase starts
+- `energy` (0.5): Tempo and drive: 0 slower (-12 %) and plainer .. 1 faster (+12 %) and busier
+- `time_of_day` (0.5): 0 midnight, 0.25 06:00, 0.5 noon, 0.77 18:30 (as the ambiences); styles change their band with it
+- `underground` (0): 0 outdoors .. 1 indoors / a cave / a dungeon (the style decides); at phrase starts
+- `variation` (0): Which tune, 0..1 in eight steps (a location's theme); the new tune starts at the next phrase
+
+Presets (7): `Default`, `Meadow`, `Wonder`, `Ruins`, `Night`, `Cave`, `Journey`
+
+Params (25): `music/tempo_scale`, `music/key`, `music/seed`, `feel/swing`, `feel/humanize`, `mix/lead`, `mix/counter`, `mix/comp`, `mix/bass`, `mix/pad`, `mix/perc`, `mix/tension`, `scene/intensity`, `scene/danger`, `scene/mood`, `scene/energy`, `scene/daypart`, `scene/underground`, `scene/variation`, `sting/kind`, `sting/level`, `sting/duck`, `space/room`, `space/width`, `master/gain`
+
+### `action_music`
+
+*Continuous.* Endless tension-to-action music: from a drone, tremolo strings and a heartbeat (calm) to a staccato string ostinato, driving low strings, big drums and toms, a soaring string melody and choir (full), with risers into each phrase at the top. Minor by default (mood brightens it heroic); danger turns it Phrygian. Changes land on the bar.
+
+Inputs:
+
+- `intensity` (0.3): 0 calm (few layers) .. 0.33 .. 0.66 .. 1 full; rising lands on the next bar, falling on the next phrase
+- `danger` (0): 0 safe .. 0.4 tense (darker mode, tension layer) .. 0.7+ danger; lands on the next bar
+- `mood` (0.6): 0 dark/minor (Phrygian, Aeolian) .. 0.5 (Dorian, Mixolydian) .. 1 bright/major (Ionian, Lydian); at phrase starts
+- `energy` (0.5): Tempo and drive: 0 slower (-12 %) and plainer .. 1 faster (+12 %) and busier
+- `time_of_day` (0.5): 0 midnight, 0.25 06:00, 0.5 noon, 0.77 18:30 (as the ambiences); styles change their band with it
+- `underground` (0): 0 outdoors .. 1 indoors / a cave / a dungeon (the style decides); at phrase starts
+- `variation` (0): Which tune, 0..1 in eight steps (a location's theme); the new tune starts at the next phrase
+
+Presets (6): `Default`, `Tension`, `Action`, `Boss`, `Heroic`, `Stealth`
+
+Params (25): `music/tempo_scale`, `music/key`, `music/seed`, `feel/swing`, `feel/humanize`, `mix/lead`, `mix/counter`, `mix/comp`, `mix/bass`, `mix/pad`, `mix/perc`, `mix/tension`, `scene/intensity`, `scene/danger`, `scene/mood`, `scene/energy`, `scene/daypart`, `scene/underground`, `scene/variation`, `sting/kind`, `sting/level`, `sting/duck`, `space/room`, `space/width`, `master/gain`
+
+### `fantasy_music`
+
+*Continuous.* Endless fantasy / RPG music. Overworld (6/8): rolling harp, strings, a flute and choir melody, frame drum (bodhran) and low strings. Dungeon (underground: slow 4/4): choir, low harp, celesta drips, a drone and a distant big drum. Intensity adds layers, danger darkens and brings tremolo strings. Changes land on the bar; the dungeon starts at the next phrase.
+
+Inputs:
+
+- `intensity` (0.3): 0 calm (few layers) .. 0.33 .. 0.66 .. 1 full; rising lands on the next bar, falling on the next phrase
+- `danger` (0): 0 safe .. 0.4 tense (darker mode, tension layer) .. 0.7+ danger; lands on the next bar
+- `mood` (0.6): 0 dark/minor (Phrygian, Aeolian) .. 0.5 (Dorian, Mixolydian) .. 1 bright/major (Ionian, Lydian); at phrase starts
+- `energy` (0.5): Tempo and drive: 0 slower (-12 %) and plainer .. 1 faster (+12 %) and busier
+- `time_of_day` (0.5): 0 midnight, 0.25 06:00, 0.5 noon, 0.77 18:30 (as the ambiences); styles change their band with it
+- `underground` (0): 0 outdoors .. 1 indoors / a cave / a dungeon (the style decides); at phrase starts
+- `variation` (0): Which tune, 0..1 in eight steps (a location's theme); the new tune starts at the next phrase
+
+Presets (7): `Default`, `Overworld`, `Village`, `Journey`, `Dungeon`, `Deep dungeon`, `Night`
+
+Params (25): `music/tempo_scale`, `music/key`, `music/seed`, `feel/swing`, `feel/humanize`, `mix/lead`, `mix/counter`, `mix/comp`, `mix/bass`, `mix/pad`, `mix/perc`, `mix/tension`, `scene/intensity`, `scene/danger`, `scene/mood`, `scene/energy`, `scene/daypart`, `scene/underground`, `scene/variation`, `sting/kind`, `sting/level`, `sting/duck`, `space/room`, `space/width`, `master/gain`
+
+### `title_music`
+
+*Continuous.* Endless menu / title theme: a felt-piano melody answered by strings, harp arpeggios, celesta sparkle, low strings and soft big drums; the choir joins at the top. Intensity 0 is the quiet pause-menu loop. Changes land on the bar.
+
+Inputs:
+
+- `intensity` (0.3): 0 calm (few layers) .. 0.33 .. 0.66 .. 1 full; rising lands on the next bar, falling on the next phrase
+- `danger` (0): 0 safe .. 0.4 tense (darker mode, tension layer) .. 0.7+ danger; lands on the next bar
+- `mood` (0.6): 0 dark/minor (Phrygian, Aeolian) .. 0.5 (Dorian, Mixolydian) .. 1 bright/major (Ionian, Lydian); at phrase starts
+- `energy` (0.5): Tempo and drive: 0 slower (-12 %) and plainer .. 1 faster (+12 %) and busier
+- `time_of_day` (0.5): 0 midnight, 0.25 06:00, 0.5 noon, 0.77 18:30 (as the ambiences); styles change their band with it
+- `underground` (0): 0 outdoors .. 1 indoors / a cave / a dungeon (the style decides); at phrase starts
+- `variation` (0): Which tune, 0..1 in eight steps (a location's theme); the new tune starts at the next phrase
+
+Presets (5): `Default`, `Title`, `Pause`, `Epic title`, `Credits`
+
+Params (25): `music/tempo_scale`, `music/key`, `music/seed`, `feel/swing`, `feel/humanize`, `mix/lead`, `mix/counter`, `mix/comp`, `mix/bass`, `mix/pad`, `mix/perc`, `mix/tension`, `scene/intensity`, `scene/danger`, `scene/mood`, `scene/energy`, `scene/daypart`, `scene/underground`, `scene/variation`, `sting/kind`, `sting/level`, `sting/duck`, `space/room`, `space/width`, `master/gain`
+
+### `chip_music`
+
+*Continuous.* Endless chiptune on the modelled SID chip (C64 style): a pulse lead with PWM and vibrato, a plucky pulse bass, and one voice for the chords (50 Hz arpeggios) and drums (noise and pulse tables), as a C64 music player drives it. Intensity adds the bass and the drums; danger and mood go minor. Changes land on the bar.
+
+Inputs:
+
+- `intensity` (0.3): 0 calm (few layers) .. 0.33 .. 0.66 .. 1 full; rising lands on the next bar, falling on the next phrase
+- `danger` (0): 0 safe .. 0.4 tense (darker mode, tension layer) .. 0.7+ danger; lands on the next bar
+- `mood` (0.6): 0 dark/minor (Phrygian, Aeolian) .. 0.5 (Dorian, Mixolydian) .. 1 bright/major (Ionian, Lydian); at phrase starts
+- `energy` (0.5): Tempo and drive: 0 slower (-12 %) and plainer .. 1 faster (+12 %) and busier
+- `time_of_day` (0.5): 0 midnight, 0.25 06:00, 0.5 noon, 0.77 18:30 (as the ambiences); styles change their band with it
+- `underground` (0): 0 outdoors .. 1 indoors / a cave / a dungeon (the style decides); at phrase starts
+- `variation` (0): Which tune, 0..1 in eight steps (a location's theme); the new tune starts at the next phrase
+
+Presets (5): `Default`, `Overworld`, `Title`, `Boss`, `Underground`
+
+Params (25): `music/tempo_scale`, `music/key`, `music/seed`, `feel/swing`, `feel/humanize`, `mix/lead`, `mix/counter`, `mix/comp`, `mix/bass`, `mix/pad`, `mix/perc`, `mix/tension`, `scene/intensity`, `scene/danger`, `scene/mood`, `scene/energy`, `scene/daypart`, `scene/underground`, `scene/variation`, `sting/kind`, `sting/level`, `sting/duck`, `space/room`, `space/width`, `master/gain`
 
 ## Family: ui
 
