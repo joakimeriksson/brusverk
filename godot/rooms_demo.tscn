@@ -1,0 +1,153 @@
+[gd_scene load_steps=16 format=3 uid="uid://brusverkrooms01"]
+
+[ext_resource type="Script" path="res://rooms_demo.gd" id="1"]
+
+[sub_resource type="SoundGenerator" id="music"]
+generator = "jungle_music"
+room_send = 1.0
+
+[sub_resource type="SoundGenerator" id="fire"]
+generator = "fire"
+room_send = 1.0
+
+[sub_resource type="SoundGenerator" id="steps"]
+generator = "footstep"
+room_send = 1.0
+
+[sub_resource type="BoxShape3D" id="side_shape"]
+size = Vector3(9, 9, 0.5)
+
+[sub_resource type="BoxMesh" id="side_mesh"]
+size = Vector3(9, 9, 0.5)
+
+[sub_resource type="BoxShape3D" id="above_shape"]
+size = Vector3(2, 6.8, 0.5)
+
+[sub_resource type="BoxMesh" id="above_mesh"]
+size = Vector3(2, 6.8, 0.5)
+
+[sub_resource type="BoxShape3D" id="door_shape"]
+size = Vector3(2, 2.2, 0.05)
+
+[sub_resource type="BoxMesh" id="door_mesh"]
+size = Vector3(2, 2.2, 0.05)
+
+[sub_resource type="BoxShape3D" id="pillar_shape"]
+size = Vector3(0.4, 6, 0.4)
+
+[sub_resource type="BoxMesh" id="pillar_mesh"]
+size = Vector3(0.4, 6, 0.4)
+
+[sub_resource type="BoxMesh" id="floor_mesh"]
+size = Vector3(18, 0.1, 36)
+
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0.09, 0.11, 0.14, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.8, 0.8, 0.8, 1)
+
+[node name="RoomsDemo" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Light" type="DirectionalLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0.866, 0, -0.866, 0.5, 0, 20, 0)
+
+[node name="Listener" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, -40)
+current = true
+
+[node name="Steps" type="AudioStreamPlayer3D" parent="Listener"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.6, 0)
+stream = SubResource("steps")
+
+[node name="Status" type="Label3D" parent="Listener"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.35, -1.5)
+pixel_size = 0.0015
+text = "Brusverk rooms"
+
+[node name="Field" type="BrusverkRoom3D" parent="."]
+size = Vector3(400, 40, 400)
+size_is_room = false
+priority = -1
+preset = "Open field"
+
+[node name="Hall" type="BrusverkRoom3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.5, 0)
+size = Vector3(18, 9, 28)
+preset = "Stone hall"
+
+[node name="Cabin" type="BrusverkRoom3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 18)
+size = Vector3(8, 3, 8)
+preset = "Wooden cabin"
+
+[node name="Floor" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 4)
+mesh = SubResource("floor_mesh")
+
+[node name="StoneLeft" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.5, 4.5, 14)
+metadata/brusverk_wall = "stone"
+
+[node name="Shape" type="CollisionShape3D" parent="StoneLeft"]
+shape = SubResource("side_shape")
+
+[node name="Mesh" type="MeshInstance3D" parent="StoneLeft"]
+mesh = SubResource("side_mesh")
+
+[node name="StoneRight" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 4.5, 14)
+metadata/brusverk_wall = "stone"
+
+[node name="Shape" type="CollisionShape3D" parent="StoneRight"]
+shape = SubResource("side_shape")
+
+[node name="Mesh" type="MeshInstance3D" parent="StoneRight"]
+mesh = SubResource("side_mesh")
+
+[node name="StoneAbove" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.6, 14)
+metadata/brusverk_wall = "stone"
+
+[node name="Shape" type="CollisionShape3D" parent="StoneAbove"]
+shape = SubResource("above_shape")
+
+[node name="Mesh" type="MeshInstance3D" parent="StoneAbove"]
+mesh = SubResource("above_mesh")
+
+[node name="Door" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 14)
+metadata/brusverk_wall = "wood_door"
+metadata/brusverk_open = 0.0
+
+[node name="Shape" type="CollisionShape3D" parent="Door"]
+shape = SubResource("door_shape")
+
+[node name="Mesh" type="MeshInstance3D" parent="Door"]
+mesh = SubResource("door_mesh")
+
+[node name="Pillar" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.4, 3, 4.4)
+metadata/brusverk_wall = "stone"
+
+[node name="Shape" type="CollisionShape3D" parent="Pillar"]
+shape = SubResource("pillar_shape")
+
+[node name="Mesh" type="MeshInstance3D" parent="Pillar"]
+mesh = SubResource("pillar_mesh")
+
+[node name="Music" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 18)
+stream = SubResource("music")
+
+[node name="Occlusion" type="BrusverkOcclusion3D" parent="Music"]
+
+[node name="Fire" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0.5, 6)
+stream = SubResource("fire")
+
+[node name="Occlusion" type="BrusverkOcclusion3D" parent="Fire"]

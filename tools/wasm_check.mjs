@@ -99,4 +99,36 @@ const jet = w.jet_new(SR, 0);
 w.jet_set_controls(jet, 1, 1, 1, 0);
 const jl = level(() => w.jet_render(jet, buf, SR));
 check("jet engine spools and renders", jl.finite && jl.rms > 0.05 && w.jet_rpm(jet) > 0.9, `rpm ${w.jet_rpm(jet).toFixed(2)}, rms ${jl.rms.toFixed(3)}`);
+
+// Rooms and occlusion (docs/rooms.md).
+const ac = JSON.parse(str(w.acoustics_meta_json()));
+check("acoustics lists 10 rooms and 10 walls", ac.rooms.length === 10 && ac.walls.length === 10, ac.rooms.map((r) => `${r.name} ${r.rt60.toFixed(1)} s`).join(", "));
+if (w.acoustics_new) {
+  const N = 4800, R2 = w.gs_alloc_f32(N);
+  const room = w.acoustics_new(SR);
+  w.acoustics_set_room_preset(room, ac.rooms.findIndex((r) => r.name === "Stone hall"), 1);
+  w.acoustics_set_source(room, 0, 0, 0, 0, 0, 1, 5);
+  let blocks = 0;
+  for (; blocks < 400; blocks++) {
+    const l = new Float32Array(w.memory.buffer, buf, N), r = new Float32Array(w.memory.buffer, R2, N);
+    l.fill(0); r.fill(0);
+    if (blocks === 0) { l[0] = 1; r[0] = 1; }
+    w.acoustics_process(room, buf, R2, N);
+    if (blocks > 0 && !w.acoustics_is_ringing(room)) break;
+  }
+  check("a click rings out in the stone hall", blocks * N / SR > 1.5 && blocks < 400, `${(blocks * N / SR).toFixed(1)} s`);
+  const wall = w.acoustics_new(SR);
+  w.acoustics_set_source(wall, 1, ac.walls.findIndex((x) => x.name === "brick"), 0, 0, 0, 0, 3);
+  let e0 = 0, e1 = 0;
+  for (let k = 0; k < 3; k++) {
+    const l = new Float32Array(w.memory.buffer, buf, N), r = new Float32Array(w.memory.buffer, R2, N);
+    for (let i = 0; i < N; i++) l[i] = r[i] = Math.sin(2 * Math.PI * 1000 * (i + k * N) / SR);
+    if (k === 2) for (let i = 0; i < N; i++) e0 += l[i] * l[i];
+    w.acoustics_process(wall, buf, R2, N);
+    if (k === 2) for (let i = 0; i < N; i++) e1 += l[i] * l[i];
+  }
+  const loss = 10 * Math.log10(e0 / e1);
+  check("a 1 kHz tone loses the brick wall's 48 dB (within 4)", Math.abs(loss - 48) < 4, `${loss.toFixed(1)} dB`);
+  w.acoustics_free(room); w.acoustics_free(wall); w.gs_free_f32(R2, N);
+}
 console.log(JSON.stringify({ checks }));

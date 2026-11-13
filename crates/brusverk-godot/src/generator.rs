@@ -2,7 +2,7 @@ use std::cell::Cell;
 use std::sync::Arc;
 
 use brusverk_core::resample::Resampler;
-use brusverk_core::{generators, GraphModel, Model};
+use brusverk_core::{generators, GraphModel, Model, ParamKind};
 use godot::classes::native::AudioFrame;
 use godot::classes::{AudioServer, AudioStream, AudioStreamPlayback, FileAccess, IAudioStream, IAudioStreamPlayback};
 use godot::prelude::*;
@@ -10,6 +10,7 @@ use godot::register::info::{PropertyHint, PropertyInfo};
 use godot_core::meta::RawPtr;
 use rtrb::{Consumer, Producer, RingBuffer};
 
+use crate::acoustics::{AcousticsCmd, PlaybackAcoustics};
 use crate::props;
 use crate::shared::{fill_frames_lr, Shared};
 
@@ -22,6 +23,7 @@ const PROP_CONFIG_FILE: &str = "config_file";
 const PROP_CONFIG: &str = "config";
 const PROP_PRESET: &str = "preset";
 const PROP_START_SNAPPED: &str = "start_snapped";
+const PROP_ROOM_SEND: &str = "room_send";
 
 /// Parameter values shared from the stream to its running playbacks. `generation` changes
 /// whenever the model itself changes, so an old playback never applies values meant for a
@@ -39,6 +41,8 @@ enum Cmd {
     Param(usize, f32),
     Preset(usize),
     Snap,
+    /// Rooms and occlusion (see `acoustics.rs`).
+    Acoustics(AcousticsCmd),
 }
 
 /// Any continuous procedural sound: wind, rain, fire, engines, crowds, alarms…
@@ -67,6 +71,8 @@ pub struct SoundGenerator {
     config: GString,
     preset: GString,
     start_snapped: bool,
+    /// How much of the listener's room playbacks hear (0 = dry, 1 = physical). See docs/rooms.md.
+    room_send: f32,
     /// Input values a new playback starts with (what a one-shot fires with on `play()`).
     start_inputs: Vec<(String, f32)>,
     /// Measured length of a file-defined one-shot, keyed by the parameter version it was
@@ -341,6 +347,7 @@ impl IAudioStream for SoundGenerator {
             config: GString::new(),
             preset: GString::new(),
             start_snapped: true,
+            room_send: 0.0,
             start_inputs: Vec::new(),
             measured_length: Cell::new(None),
             proto: None,
@@ -361,6 +368,7 @@ impl IAudioStream for SoundGenerator {
             props::string_property(PROP_CONFIG_FILE, PropertyHint::FILE, "*.toml,*.json"),
             props::string_property(PROP_CONFIG, PropertyHint::MULTILINE_TEXT, ""),
             props::bool_property(PROP_START_SNAPPED),
+            props::param_property(PROP_ROOM_SEND, ParamKind::Float { min: 0.0, max: 4.0, step: 0.01 }),
         ];
         if let Some(m) = &self.proto {
             let presets: Vec<&str> = m.desc().presets.iter().map(|p| p.name.as_str()).collect();
@@ -378,6 +386,7 @@ impl IAudioStream for SoundGenerator {
             PROP_CONFIG => Some(self.config.to_variant()),
             PROP_PRESET => Some(self.preset.to_variant()),
             PROP_START_SNAPPED => Some(self.start_snapped.to_variant()),
+            PROP_ROOM_SEND => Some((self.room_send as f64).to_variant()),
             _ => {
                 let m = self.proto.as_ref()?;
                 let i = m.desc().param_index(&name)?;
@@ -400,6 +409,7 @@ impl IAudioStream for SoundGenerator {
                 }
             }
             PROP_START_SNAPPED => self.start_snapped = value.try_to::<bool>().unwrap_or(true),
+            PROP_ROOM_SEND => self.room_send = props::variant_to_f32(&value).unwrap_or(0.0).clamp(0.0, 4.0),
             _ => {
                 let Some(i) = self.proto.as_ref().and_then(|m| m.desc().param_index(&name)) else { return false };
                 if let Some(v) = props::variant_to_f32(&value) {
@@ -416,6 +426,7 @@ impl IAudioStream for SoundGenerator {
             PROP_GENERATOR => Some(GString::from(DEFAULT_GENERATOR).to_variant()),
             PROP_CONFIG_FILE | PROP_CONFIG | PROP_PRESET => Some(GString::new().to_variant()),
             PROP_START_SNAPPED => Some(true.to_variant()),
+            PROP_ROOM_SEND => Some(0.0f64.to_variant()),
             _ => {
                 let m = self.proto.as_ref()?;
                 let i = m.desc().param_index(&name)?;
@@ -455,6 +466,7 @@ impl IAudioStream for SoundGenerator {
             playing: false,
             frames_rendered: 0,
             resampler: Resampler::new(),
+            acoustics: PlaybackAcoustics::new(rate, self.room_send),
             base,
         });
         Some(pb.upcast())
@@ -522,6 +534,8 @@ pub struct SoundGeneratorPlayback {
     frames_rendered: u64,
     /// Plays models that do not transpose by themselves at the player's `pitch_scale`.
     resampler: Resampler,
+    /// Room, occlusion, obstruction: nothing until first used.
+    acoustics: PlaybackAcoustics,
     base: Base<AudioStreamPlayback>,
 }
 
@@ -685,9 +699,11 @@ impl IAudioStreamPlayback for SoundGeneratorPlayback {
                     self.model.load_preset(i);
                 }
                 Cmd::Snap => self.model.snap(),
+                Cmd::Acoustics(c) => self.acoustics.handle(c),
             }
         }
         self.sync_params();
+        self.acoustics.update();
         // The player's pitch_scale arrives as a resampling ratio (games use it for Doppler).
         // Event generators transpose by it, as SynthStream does. Everything else has no single
         // pitch, so its output is played faster or slower: every frequency moves together.
@@ -700,13 +716,13 @@ impl IAudioStreamPlayback for SoundGeneratorPlayback {
             self.pending_trigger = false;
             self.playing = true;
             self.model.trigger();
-        } else if self.model.is_finished() {
+        } else if self.model.is_finished() && !self.acoustics.is_ringing() {
             // Godot ends a playback (and the player emits `finished`) only when mix() returns
             // fewer frames than it asked for; it never consults is_playing() for that.
             self.playing = false;
             return 0;
         }
-        let (model, resampler) = (&mut self.model, &mut self.resampler);
+        let (model, resampler, acoustics) = (&mut self.model, &mut self.resampler, &mut self.acoustics);
         // SAFETY: Godot guarantees `buffer` holds at least `frames` AudioFrames.
         unsafe {
             fill_frames_lr(ptr, frames, |left, right| {
@@ -715,13 +731,154 @@ impl IAudioStreamPlayback for SoundGeneratorPlayback {
                 } else {
                     resampler.process(ratio, left, right, |l, r| model.render_stereo(l, r));
                 }
+                acoustics.process(left, right);
             })
         };
         self.frames_rendered += frames as u64;
-        if self.model.is_finished() {
+        if self.model.is_finished() && !self.acoustics.is_ringing() {
             // For callers polling is_playing(); the next mix() returns 0 and ends the playback.
             self.playing = false;
         }
         frames as i32
+    }
+}
+
+// ---- rooms and occlusion (docs/rooms.md) ------------------------------------------------------
+
+impl SoundGeneratorPlayback {
+    fn set_source(&mut self, f: impl FnOnce(&mut brusverk_core::acoustics::SourceParams)) {
+        let mut p = self.acoustics.params;
+        f(&mut p);
+        let mut cmds = Vec::new();
+        self.acoustics.set_params(p, |c| cmds.push(c));
+        for c in cmds {
+            self.send(Cmd::Acoustics(c));
+        }
+    }
+
+    /// What `BrusverkOcclusion3D`/`2D` found along the path.
+    pub(crate) fn apply_path(&mut self, s: &crate::acoustics::PathState, set_distance: bool) {
+        let p = self.acoustics.params;
+        let changed = (p.occlusion - s.occlusion).abs() > 1e-3
+            || (p.obstruction - s.obstruction).abs() > 1e-3
+            || (p.portal - s.portal).abs() > 1e-3
+            || p.wall != s.wall
+            || (p.thickness - s.thickness).abs() > 1e-3
+            || (set_distance && (p.distance - s.distance).abs() > 0.05);
+        if changed {
+            self.set_source(|p| {
+                p.occlusion = s.occlusion;
+                p.obstruction = s.obstruction;
+                p.portal = s.portal;
+                p.wall = s.wall;
+                p.thickness = s.thickness;
+                if set_distance {
+                    p.distance = s.distance.max(0.25);
+                }
+            });
+        }
+    }
+}
+
+#[godot_api(secondary)]
+impl SoundGeneratorPlayback {
+    /// How much of the room this sound is heard in: 0 dry, 1 physical (up to 4). The room is the
+    /// listener's (a `BrusverkRoom3D`/`2D` zone or `BrusverkAcoustics.set_listener_room`)
+    /// unless `set_room` gave this player its own. Defaults to the stream's `room_send`.
+    #[func]
+    fn set_room_send(&mut self, send: f64) {
+        self.set_source(|p| p.room_send = send as f32);
+    }
+    #[func]
+    fn get_room_send(&self) -> f64 {
+        self.acoustics.params.room_send as f64
+    }
+
+    /// 0..1: how far behind its wall the source is (0 clear, 1 fully behind it).
+    #[func]
+    fn set_occlusion(&mut self, occlusion: f64) {
+        self.set_source(|p| p.occlusion = occlusion as f32);
+    }
+    #[func]
+    fn get_occlusion(&self) -> f64 {
+        self.acoustics.params.occlusion as f64
+    }
+
+    /// 0..1: an obstacle between source and listener in the same room (dulls the direct sound
+    /// only).
+    #[func]
+    fn set_obstruction(&mut self, obstruction: f64) {
+        self.set_source(|p| p.obstruction = obstruction as f32);
+    }
+    #[func]
+    fn get_obstruction(&self) -> f64 {
+        self.acoustics.params.obstruction as f64
+    }
+
+    /// 0..1: open share of the path through the wall (a door ajar).
+    #[func]
+    fn set_portal(&mut self, portal: f64) {
+        self.set_source(|p| p.portal = portal as f32);
+    }
+    #[func]
+    fn get_portal(&self) -> f64 {
+        self.acoustics.params.portal as f64
+    }
+
+    /// The wall: `wood_door`, `brick`, `concrete`... (`BrusverkAcoustics.get_wall_names()`), and
+    /// its thickness in metres (0 = typical for that wall).
+    #[func]
+    fn set_wall(&mut self, wall: GString, thickness: f64) -> bool {
+        let Some(w) = crate::acoustics::parse_wall(&wall.to_string()) else { return false };
+        self.set_source(|p| {
+            p.wall = w;
+            p.thickness = thickness as f32;
+        });
+        true
+    }
+    #[func]
+    fn get_wall(&self) -> GString {
+        GString::from(self.acoustics.params.wall.name())
+    }
+
+    /// 0..1: how much more bass gets through when the sound is loud (default 0.5).
+    #[func]
+    fn set_bass_leak(&mut self, leak: f64) {
+        self.set_source(|p| p.bass_leak = leak as f32);
+    }
+
+    /// Source-to-listener distance in metres, for the room's early reflections and
+    /// direct-to-reverberant balance (default 3). `BrusverkOcclusion3D` sets it for you.
+    #[func]
+    fn set_source_distance(&mut self, metres: f64) {
+        self.set_source(|p| p.distance = metres as f32);
+    }
+    #[func]
+    fn get_source_distance(&self) -> f64 {
+        self.acoustics.params.distance as f64
+    }
+
+    /// Give this player its own room (a preset name), or follow the listener's room again with
+    /// an empty name.
+    #[func]
+    fn set_room(&mut self, preset: GString) -> bool {
+        let name = preset.to_string();
+        let room = if name.is_empty() {
+            None
+        } else {
+            match brusverk_core::acoustics::RoomPreset::from_name(&name) {
+                Some(r) => Some(r.settings()),
+                None => {
+                    godot_warn!("SoundGeneratorPlayback.set_room: unknown preset '{name}'");
+                    return false;
+                }
+            }
+        };
+        let mut cmds = Vec::new();
+        self.acoustics.set_room(room, |c| cmds.push(c));
+        for c in cmds {
+            self.send(Cmd::Acoustics(c));
+        }
+        true
     }
 }

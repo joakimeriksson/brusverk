@@ -102,6 +102,7 @@ input and preset, is in the [sound catalog](docs/sound-catalog.md).
 | vehicles | `piston`, `combustion`, `tyre`, `jet`, `hover`, `rotor`, `motor` | Engines driven by throttle and revs; tyres on gravel, sand, mud, snow and ice |
 | sport, ambient | `skate`, `crowd`, `electric`, `drone`, `radio`, `siren` | Ice hockey skating, crowds that react, hums and alarms |
 | fx | `pickup`, `bell`, `explosion`, `puck_stick`, `goal_horn`, `organ_charge` | Layered stereo one-shot effects with built-in variation |
+| rooms | `BrusverkRoom3D`, `BrusverkOcclusion3D`, `AudioEffectBrusverkRoom` | Any sound in a room and behind walls: physical reverb, occlusion, doors ([rooms](docs/rooms.md)) |
 
 Beyond the generators:
 

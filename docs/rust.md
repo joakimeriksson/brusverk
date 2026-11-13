@@ -48,6 +48,13 @@ Adding a native generator is one `model_params!` table plus a `Generator::block`
 and a line in the `registry!` list in `crates/brusverk-core/src/generators/mod.rs`. Then
 regenerate the [sound catalog](sound-catalog.md).
 
+## Rooms and walls
+
+`brusverk_core::acoustics` puts any sound in a room and behind walls: `Placed::new(model)` wraps
+a model, `Acoustics` processes any stereo signal, both driven by `SourceParams` (occlusion, wall,
+thickness, portal, obstruction, room send, distance) and a `RoomSettings` (size, material,
+furnishing, openness) or one of ten `RoomPreset`s. See [Rooms, reverb and occlusion](rooms.md#rust).
+
 ## The synth
 
 ```rust

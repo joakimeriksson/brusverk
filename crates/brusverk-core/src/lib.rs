@@ -19,6 +19,7 @@
 #[macro_use]
 pub mod params;
 
+pub mod acoustics;
 pub mod blocks;
 pub mod dsp;
 pub mod effects;

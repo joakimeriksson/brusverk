@@ -17,6 +17,7 @@ extension (see [Getting started](getting-started.md)):
 ```sh
 godot --headless --path godot -s tests/smoke.gd      # resource API and the mix path via mix_audio()
 godot --headless --path godot -s tests/finished.gd   # one-shots really end: real players, await finished
+godot --headless --path godot -s tests/rooms.gd      # rooms, occlusion, the demo scene, the bus effect, docs/rooms.md's examples
 ```
 
 `finished.gd` matters because Godot ends a playback only when `mix()` returns fewer frames than
@@ -27,6 +28,10 @@ To check that a change leaves every sound bit-identical, hash all of them before
 ```sh
 cargo run -p brusverk-core --release --example hash_all -- models > before.txt
 ```
+
+`-- models --placed` renders them all through the room and occlusion processor switched off; the
+hashes must equal a plain run. Room presets are measured with `tools/room_measure.py` (RT60 per
+octave band, EDT, C50) against reference impulse responses; see [Rooms](rooms.md#how-it-was-tuned).
 
 ## Test bench
 

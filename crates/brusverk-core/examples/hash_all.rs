@@ -1,6 +1,10 @@
 //! Bit-identity check: hashes 3 s of stereo output of every native generator preset (inputs at
 //! 0.7, events triggered) and of every model file, one line each.
-//!   cargo run -p brusverk-core --release --example hash_all -- models_dir [skip_name...]
+//!   cargo run -p brusverk-core --release --example hash_all -- models_dir [--placed] [skip_name...]
+//!
+//! `--placed` renders every sound through `acoustics::Placed` with rooms and occlusion off; the
+//! hashes must equal a plain run (the acoustics leave a dry sound bit for bit).
+use brusverk_core::acoustics::Placed;
 use brusverk_core::{generators, GraphModel, Model};
 
 const SR: f32 = 48000.0;
@@ -28,7 +32,10 @@ fn hash(m: &mut dyn Model) -> u64 {
 fn main() {
     let mut args = std::env::args().skip(1);
     let dir = args.next().unwrap_or_else(|| "models".into());
-    let skip: Vec<String> = args.collect();
+    let mut skip: Vec<String> = args.collect();
+    let placed = skip.iter().any(|s| s == "--placed");
+    skip.retain(|s| s != "--placed");
+    let wrap = |m: Box<dyn Model>| -> Box<dyn Model> { if placed { Box::new(Placed::new(m)) } else { m } };
     for name in generators::NAMES {
         if skip.iter().any(|s| s == name) {
             continue;
@@ -37,6 +44,7 @@ fn main() {
         for p in 0..presets {
             let mut m = generators::create(name, SR).unwrap();
             m.load_preset(p);
+            let mut m = wrap(m);
             let label = m.desc().presets[p].name.clone();
             println!("{name}/{label} {:016x}", hash(m.as_mut()));
         }
@@ -45,7 +53,7 @@ fn main() {
     files.sort();
     for f in files {
         let text = std::fs::read_to_string(&f).unwrap();
-        let mut m = GraphModel::from_text(&text, SR).unwrap();
-        println!("{} {:016x}", f.file_name().unwrap().to_string_lossy(), hash(&mut m));
+        let mut m = wrap(Box::new(GraphModel::from_text(&text, SR).unwrap()));
+        println!("{} {:016x}", f.file_name().unwrap().to_string_lossy(), hash(m.as_mut()));
     }
 }

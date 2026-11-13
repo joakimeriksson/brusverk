@@ -9,9 +9,12 @@
 //!   throttle / boost / speed / damage every frame.
 //! * [`SoundGenerator`] / [`SoundGeneratorPlayback`] — any continuous procedural sound: the
 //!   built-in generator library (wind, rain, fire, engines, crowds…) or a TOML/JSON model file.
+//! * Rooms and occlusion (`acoustics.rs`): `BrusverkRoom3D`/`2D` zones, `BrusverkOcclusion3D`/`2D`
+//!   raycasting helpers, `BrusverkAcoustics` and the `AudioEffectBrusverkRoom` bus effect.
 
 use godot::prelude::*;
 
+mod acoustics;
 mod generator;
 mod jet;
 mod patch;

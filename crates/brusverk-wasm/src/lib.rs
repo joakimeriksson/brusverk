@@ -544,3 +544,90 @@ pub unsafe extern "C" fn model_rpm(m: ModelHandle) -> f32 {
 pub unsafe extern "C" fn model_peak(m: ModelHandle) -> f32 {
     (*m).peak()
 }
+
+// =========================================================================================
+// Rooms and occlusion: any model's output through a room and behind a wall (docs/rooms.md)
+// =========================================================================================
+
+use brusverk_core::acoustics::{Acoustics, Material, RoomPreset, RoomSettings, SourceParams, Wall};
+
+pub type AcousticsHandle = *mut Acoustics;
+
+/// `{"rooms": [{index, name, size, material, rt60, rt60_bands, critical_distance}..],
+/// "materials": [..], "walls": [{index, name, loss}..]}` into the string buffer.
+#[no_mangle]
+pub extern "C" fn acoustics_meta_json() -> u32 {
+    let rooms: Vec<_> = RoomPreset::ALL
+        .iter()
+        .enumerate()
+        .map(|(i, p)| {
+            let s = p.settings();
+            let a = s.acoustics();
+            json!({ "index": i, "name": p.name(), "size": s.size, "material": s.material.name(), "furnishing": s.furnishing, "openness": s.openness,
+                    "rt60": a.rt60_mid(), "rt60_bands": a.rt60, "critical_distance": a.critical_distance })
+        })
+        .collect();
+    let walls: Vec<_> = Wall::ALL.iter().enumerate().map(|(i, w)| json!({ "index": i, "name": w.name(), "loss": w.loss(0.0), "thickness": w.reference_thickness() })).collect();
+    set_out(json!({ "rooms": rooms, "materials": Material::NAMES, "walls": walls }).to_string())
+}
+
+/// A per-source processor (occlusion, obstruction, portal, room). About 0.45 MB.
+#[no_mangle]
+pub extern "C" fn acoustics_new(sample_rate: f32) -> AcousticsHandle {
+    Box::into_raw(Box::new(Acoustics::new(sample_rate)))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn acoustics_free(a: AcousticsHandle) {
+    if !a.is_null() {
+        drop(Box::from_raw(a));
+    }
+}
+
+/// Move to a room preset (index into `acoustics_meta_json().rooms`); `snap` 1 jumps there.
+#[no_mangle]
+pub unsafe extern "C" fn acoustics_set_room_preset(a: AcousticsHandle, preset: u32, snap: u32) {
+    let s = RoomPreset::from_index(preset as usize).settings();
+    if snap != 0 {
+        (*a).snap(Some(&s));
+    } else {
+        (*a).set_room(&s);
+    }
+}
+
+/// Move to a room given physically: width, height, depth (m), material index, furnishing and
+/// openness (0..1).
+#[no_mangle]
+pub unsafe extern "C" fn acoustics_set_room(a: AcousticsHandle, w: f32, h: f32, d: f32, material: u32, furnishing: f32, openness: f32) {
+    (*a).set_room(&RoomSettings { size: [w, h, d], material: Material::from_index(material as usize), furnishing, openness });
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn acoustics_set_transition(a: AcousticsHandle, secs: f32) {
+    (*a).set_transition(secs);
+}
+
+/// Everything per source: occlusion 0..1, wall index, thickness (m, 0 = typical), portal 0..1,
+/// obstruction 0..1, room send (0 dry, 1 physical), distance (m).
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn acoustics_set_source(a: AcousticsHandle, occlusion: f32, wall: u32, thickness: f32, portal: f32, obstruction: f32, room_send: f32, distance: f32) {
+    let p = SourceParams { occlusion, wall: Wall::from_index(wall as usize), thickness, portal, obstruction, room_send, distance, ..SourceParams::default() };
+    (*a).set_params(&p);
+}
+
+/// Process a stereo block in place.
+#[no_mangle]
+pub unsafe extern "C" fn acoustics_process(a: AcousticsHandle, left: *mut f32, right: *mut f32, frames: u32) {
+    if a.is_null() || left.is_null() || right.is_null() || frames == 0 {
+        return;
+    }
+    let n = frames as usize;
+    (*a).process(std::slice::from_raw_parts_mut(left, n), std::slice::from_raw_parts_mut(right, n));
+}
+
+/// 1 while the room still rings (keep processing silence after a one-shot has finished).
+#[no_mangle]
+pub unsafe extern "C" fn acoustics_is_ringing(a: AcousticsHandle) -> u32 {
+    (*a).is_ringing() as u32
+}

@@ -10,6 +10,7 @@ spatialization and Godot's Doppler tracking work as they do for samples.
 | `SynthStream` | sfxr-style one-shot effects from a preset and a seed, and a playable polyphonic synth |
 | `JetEngineStream` | A turbine engine driven by throttle, boost, speed and damage |
 
+Rooms, reverb and occlusion (zones, raycast walls, a bus effect) are in [Rooms](rooms.md).
 Install and first steps are in [Getting started](getting-started.md). The names of every
 generator, input, param and preset are in the [sound catalog](sound-catalog.md).
 
@@ -19,6 +20,7 @@ generator, input, param and preset are in the [sound catalog](sound-catalog.md).
   - [Stereo](#stereo)
   - [Doppler and pitch_scale](#doppler-and-pitch_scale)
   - [Native generators and model files](#native-generators-and-model-files)
+  - [Rooms, reverb and occlusion](#rooms-reverb-and-occlusion)
 - [Vehicles](#vehicles)
 - [Ice hockey, crowds and weather](#ice-hockey-crowds-and-weather)
 - [SynthStream: sound effects and instruments](#synthstream-sound-effects-and-instruments)
@@ -138,6 +140,26 @@ There are two tiers behind the same `SoundGenerator` class:
 their groups and reach running playbacks live. Start from a native generator. Move to a model
 file when you need something the library does not have, and ask for a native port if a file
 model ends up on many simultaneous emitters.
+
+### Rooms, reverb and occlusion
+
+Any generator can sound like it is in a room and behind a wall. Put a `BrusverkRoom3D` (or
+`BrusverkRoom2D`) zone with a preset where a room is, set `room_send = 1` on the sounds that are
+in the world, and add a `BrusverkOcclusion3D` under a player to have it raycast for walls:
+
+```gdscript
+var hall := BrusverkRoom3D.new()
+hall.set("preset", "Stone hall")
+hall.size = Vector3(18, 9, 28)
+add_child(hall)
+$Music.stream.set("room_send", 1.0)
+$Music.add_child(BrusverkOcclusion3D.new())   # walls tagged with brusverk_wall metadata
+```
+
+`SoundGeneratorPlayback` takes `set_occlusion`, `set_obstruction`, `set_portal`, `set_wall`,
+`set_room_send` and `set_source_distance` by hand, and `AudioEffectBrusverkRoom` puts the same
+rooms on a bus for samples and music. Everything, with the physics and the tuning, is in
+[Rooms, reverb and occlusion](rooms.md).
 
 A model file can also be given inline as text in the `config` property (TOML or JSON); it is
 ignored while `config_file` is set. `get_error()` says why a model failed to load.
@@ -350,13 +372,17 @@ boost and damaged spool-down sequence per preset.
 | Class | Base | Purpose |
 |---|---|---|
 | `SoundGenerator` | `AudioStream` | Properties `generator`, `config_file`, `config`, `preset`, `start_snapped`, and every param of the model. Static: `create(name)`, `from_file(path)`, `get_generator_names()`. Methods: `set_preset`, `get_preset`, `is_one_shot`, `is_native`, `set_start_input`, `get_description`, `get_input_names`, `get_input_default`, `get_param_names`, `get_preset_names`, `set_param`/`get_param`, `get_params_json`/`set_params_json`, `get_error` |
-| `SoundGeneratorPlayback` | `AudioStreamPlayback` | `set_input`, `set_inputs`, `get_input_index`, `set_input_index`, `get_input_names`, `set_param`, `load_preset`, `trigger`, `snap`, `get_peak`, `get_rpm` |
+| `SoundGeneratorPlayback` | `AudioStreamPlayback` | `set_input`, `set_inputs`, `get_input_index`, `set_input_index`, `get_input_names`, `set_param`, `load_preset`, `trigger`, `snap`, `get_peak`, `get_rpm`; rooms and walls: `set_room_send`, `set_occlusion`, `set_obstruction`, `set_portal`, `set_wall`, `set_bass_leak`, `set_source_distance`, `set_room` ([rooms](rooms.md)) |
 | `SynthPatch` | `Resource` | All synth parameters; properties `sfx/preset`, `sfx/seed`. Static: `from_preset(name, seed)`, `from_json_string(json)`, `get_preset_names()`, `get_param_names()`. Methods: `set_param`/`get_param`, `to_json`, `from_json`, `generate_sfx`, `randomize_sfx`, `mutate(amount, seed)`, `get_length`, `reset` |
 | `SynthStream` | `AudioStream` | Properties `patch`, `one_shot`. Static: `from_preset(name, seed)` |
 | `SynthStreamPlayback` | `AudioStreamPlayback` | `note_on`, `note_off`, `play_note`, `trigger`, `all_notes_off`, `panic`, `set_pitch_bend`, `set_master_gain`, `set_param`, `set_patch`, `get_active_voices`, `get_peak` |
 | `JetEnginePatch` | `Resource` | Engine parameters; property `preset/name`. Static: `from_preset(name)`, `get_preset_names()`, `get_param_names()`. Methods: `apply_preset`, `set_param`/`get_param`, `to_json`, `from_json` |
 | `JetEngineStream` | `AudioStream` | Properties `patch`, `initial_throttle`, `start_spooled`. Static: `from_preset(name)` |
 | `JetEnginePlayback` | `AudioStreamPlayback` | `set_throttle`, `set_boost`, `set_speed`, `set_damage`, `set_state`, `snap_rpm`, `set_param`, `set_patch`, `set_master_gain`, `get_rpm`, `get_peak` |
+| `BrusverkRoom3D`, `BrusverkRoom2D` | `Node3D`, `Node2D` | A room zone: while the listener is inside, sounds with a `room_send` are heard in it ([rooms](rooms.md#class-reference)) |
+| `BrusverkOcclusion3D`, `BrusverkOcclusion2D` | `Node3D`, `Node2D` | Raycasts from the listener to its player and sets occlusion, obstruction, portal and distance from the walls it finds |
+| `BrusverkAcoustics` | `Object` | Static helpers: set the listener's room by hand, list presets, materials and walls |
+| `AudioEffectBrusverkRoom` | `AudioEffect` | The same rooms (and walls) on a bus, for any Godot audio |
 
 Notes:
 
