@@ -3,7 +3,7 @@
 <!-- Generated from the code. Do not edit by hand: change the generators, then run
      cargo run -p brusverk-core --example catalog --release > docs/sound-catalog.md -->
 
-Every sound Brusverk ships, generated from the code. There are **162 native generators** (75 continuous, 87 events) in 18 families, with 779 presets between them (each counts its `Default`), and **14 model files** in [`models/`](../models/).
+Every sound Brusverk ships, generated from the code. There are **185 native generators** (84 continuous, 101 events) in 19 families, with 857 presets between them (each counts its `Default`), and **14 model files** in [`models/`](../models/).
 
 To regenerate this page after changing a generator, from the repository root:
 
@@ -45,7 +45,8 @@ cargo run -p brusverk-core --example catalog --release > docs/sound-catalog.md
 | [sport](#family-sport) | 1 | 1 | 0 |
 | [ambient](#family-ambient) | 5 | 5 | 0 |
 | [fx](#family-fx) | 34 | 1 | 33 |
-| **total** | **162** | **75** | **87** |
+| [fantasy](#family-fantasy) | 23 | 9 | 14 |
+| **total** | **185** | **84** | **101** |
 | [model files](#model-files) | 14 | | |
 
 ## Family: nature
@@ -2568,6 +2569,378 @@ Inputs:
 Presets (2): `Default`, `Fast`
 
 Params (9): `shape/size`, `shape/pitch_semitones`, `shape/brightness`, `shape/punch`, `shape/variation`, `space/amount`, `space/tail`, `space/width`, `master/gain`
+
+## Family: fantasy
+
+| Generator | Kind | Presets | What it is |
+|---|---|---:|---|
+| [`swing`](#swing) | event | 4 | A swing through the air: a staff's round whoom, a blade's whistling swish or a cloak's flapping whip. |
+| [`blade_clang`](#blade_clang) | event | 4 | Blade meets blade: the hard contact, then both blades ringing (inharmonic steel modes that beat), and on a glancing blow the edge scraping along the other. |
+| [`blade_draw`](#blade_draw) | event | 3 | A blade drawn from its scabbard: the edge rubbing along the throat, the steel singing more as it slides, and the "shing" of the tip leaving a metal-mouthed sheath (a leather one is softer). |
+| [`staff_knock`](#staff_knock) | event | 3 | A wooden staff knocked down on earth, stone or boards, or clacked against another staff (`strike`'s measured wood and stone, tuned as a long pole). |
+| [`shield_block`](#shield_block) | event | 3 | A shield taking a blow: a wooden shield's boom and crack, or a metal one's clang, held (and damped) by the arm. |
+| [`bow`](#bow) | continuous | 4 | A bow: drive `draw` from 0 to 1 as the string is pulled (the limbs creak and the string rubs, more as the tension grows), then drop it to 0 to loose the arrow (or call trigger()): the string's thrum, the limbs' thwack, a slap and the arrow whooshing away. |
+| [`arrow_hit`](#arrow_hit) | event | 3 | An arrow arriving: into wood (a hard knock and the shaft's buzzing quiver), earth (a dull thud and spray of soil) or a straw target (a soft thump and rustle), optionally after its whoosh flying in (`flyby`, which delays the hit by up to 0.25 s). |
+| [`armour`](#armour) | continuous | 4 | Armour and clothing moving with a character, as a continuous layer: a robe's rustle, leather's creak, chainmail's jingle or plate's clank, in bursts with the gait (each footfall and the arm swing between). |
+| [`spell_charge`](#spell_charge) | continuous | 4 | A spell charging in the hands, by element: fire roars and crackles, ice frosts and tinkles, lightning sparks and buzzes, water bubbles and swirls, earth rumbles and grinds, arcane shimmers. |
+| [`spell_cast`](#spell_cast) | event | 3 | A spell released, by element: fire bursts with a whoosh and roars on, ice crystallises in a rising run and shatters, lightning cracks and sparks with a boom after, water rushes out and splashes, earth heaves with a thud and tumbling stones, arcane swells into a bloom of glassy partials. |
+| [`heal`](#heal) | event | 4 | Healing: a rising run of glassy chimes over a warm glow, with sparkle. |
+| [`teleport`](#teleport) | event | 4 | Teleport: vanishing is a rising, sucking swell that ends in a pop; arriving a pop that bursts out into a falling whoosh. |
+| [`magic_shield`](#magic_shield) | continuous | 3 | A magic barrier: a humming chord with a glassy shimmer while `strength` is up (raising it from 0 is the shield coming up), trigger() for a hit (a glassy ring and a ripple through the hum, as hard as `impact`); `damage` makes it flicker and crackle as it fails. |
+| [`enchant`](#enchant) | event | 4 | Enchanting an item, a blessing, a buff: a sparkling, climbing run of glassy pings over a soft glow and an airy shimmer. |
+| [`portal`](#portal) | continuous | 3 | A magic portal or rift: a deep drone, a wash of air swirling around it (spinning across the stereo field, faster as it grows), gusts, crackle and sparkle. |
+| [`crystal`](#crystal) | continuous | 3 | A humming magic crystal (a singing bowl's partials, each a slowly beating pair) whose hum swells with `glow`; trigger() strikes it (a touch, a hit: a long glassy ring on the same partials). |
+| [`potion`](#potion) | event | 3 | A potion bottle: `action` 0 clinks it (glass on glass or a table), 0.5 pulls the cork (a squeak and a ringing pop, lower when emptier), 1 drinks it (a few gulps, each a throat thump and the bottle's glug). |
+| [`cauldron`](#cauldron) | continuous | 3 | A bubbling cauldron or boiling pot: a swarm of small bubbles, big ones bursting with a low bloop, the roil of a full boil. |
+| [`page`](#page) | event | 3 | Paper: a book's page turned (lifted with a crinkle, an air swish as it swings over, a soft flap as it lands) or a scroll unrolled (a long crackling unfurl, slowing as it opens, and a tap of its rod). |
+| [`chest`](#chest) | event | 4 | A treasure chest: the latch clicks, the hinges creak as the lid lifts, the lid knocks back against its stop, and the treasure inside shifts (coins clinking) with a glint. |
+| [`torch`](#torch) | continuous | 3 | A burning torch on a wall or in a hand: `fire`'s Torch flame (a fluttering roar with a little crackle), and when it is swung through the air the flame roars and whooshes with the motion. |
+| [`lever`](#lever) | event | 3 | A lever pulled: its pawl ratcheting over the teeth (or a rusty pivot squealing), a heavy clunk as it hits the end, and far off, `lever/mechanism`: something in the walls answering with a low thud. |
+| [`portcullis`](#portcullis) | continuous | 3 | A portcullis, drawbridge or heavy gate on chains: while `move` is up the chains rattle, the winch's pawl clicks (raising) and the timber and iron groan; when it stops it lands with a deep thud and the bars ring (lowered) or the pawl catches (raised). |
+
+### `swing`
+
+*Event.* A swing through the air: a staff's round whoom, a blade's whistling swish or a cloak's flapping whip. Louder, higher and shorter with speed, lower and longer with size; it sweeps past the head and across the stereo field. trigger() per swing.
+
+Inputs:
+
+- `speed` (0.7): How fast it moves: 0 a lazy wave .. 1 a full-power swing (louder, higher, shorter)
+- `distance` (0): 0 = right here, 1 = far off (duller, quieter, roomier)
+- `size` (0.5): 0 small (a dagger, a wand, a buckler) .. 1 huge (a greatsword, a long pole, a tower shield): lower and longer
+- `object` (0.5): What swings: 0 a staff or club (round, low whoom), 0.5 a blade (thin, whistling), 1 a cloak or cape (flapping cloth)
+
+Presets (4): `Default`, `Whistling`, `Soft`, `Hall`
+
+Params (8): `whoosh/level`, `whoosh/whistle`, `whoosh/tone`, `whoosh/length`, `shape/variation`, `space/room`, `space/width`, `master/gain`
+
+### `blade_clang`
+
+*Event.* Blade meets blade: the hard contact, then both blades ringing (inharmonic steel modes that beat), and on a glancing blow the edge scraping along the other. Force brightens it, size lowers it, `glance` drags it out. trigger() per hit.
+
+Inputs:
+
+- `force` (0.8): How hard the blow is: 0 a tap .. 1 full force (louder, brighter)
+- `distance` (0): 0 = right here, 1 = far off (duller, quieter, roomier)
+- `size` (0.5): 0 small (a dagger, a wand, a buckler) .. 1 huge (a greatsword, a long pole, a tower shield): lower and longer
+- `glance` (0.2): 0 a square block (a clean clang) .. 1 a glancing blow (the edges scrape: a long shing)
+- `target` (0): What the blade hits: 0 another blade (two rings), 1 armour or a metal boss (one duller ring, shorter)
+
+Presets (4): `Default`, `Ringing steel`, `Dull iron`, `Great hall`
+
+Params (10): `blade/ring`, `blade/pitch_semitones`, `blade/brightness`, `blade/other`, `scrape/level`, `hit/click`, `shape/variation`, `space/room`, `space/width`, `master/gain`
+
+### `blade_draw`
+
+*Event.* A blade drawn from its scabbard: the edge rubbing along the throat, the steel singing more as it slides, and the "shing" of the tip leaving a metal-mouthed sheath (a leather one is softer). `out` 0 plays it the other way, ending in the hilt's knock. trigger() per draw.
+
+Inputs:
+
+- `speed` (0.7): How fast it moves: 0 a lazy wave .. 1 a full-power swing (louder, higher, shorter)
+- `distance` (0): 0 = right here, 1 = far off (duller, quieter, roomier)
+- `size` (0.5): 0 small (a dagger, a wand, a buckler) .. 1 huge (a greatsword, a long pole, a tower shield): lower and longer
+- `sheath` (0.7): The scabbard: 0 soft leather (a muted rub) .. 1 metal throat (bright scrape and a ringing shing)
+- `out` (1): 1 draw it out (ends ringing) .. 0 put it away (ends with the hilt's knock)
+
+Presets (3): `Default`, `Ringing steel`, `Quiet`
+
+Params (8): `scrape/level`, `blade/ring`, `blade/shing`, `blade/pitch_semitones`, `shape/variation`, `space/room`, `space/width`, `master/gain`
+
+### `staff_knock`
+
+*Event.* A wooden staff knocked down on earth, stone or boards, or clacked against another staff (`strike`'s measured wood and stone, tuned as a long pole). trigger() per knock: a wizard's staff thump, a quarterstaff parry.
+
+Inputs:
+
+- `force` (0.8): How hard the blow is: 0 a tap .. 1 full force (louder, brighter)
+- `distance` (0): 0 = right here, 1 = far off (duller, quieter, roomier)
+- `size` (0.5): 0 small (a dagger, a wand, a buckler) .. 1 huge (a greatsword, a long pole, a tower shield): lower and longer
+- `surface` (0.5): What it hits: 0 earth (a dull thud), 0.5 a stone floor (a hard knock), 1 wood (another staff or the boards: a bright clack)
+
+Presets (3): `Default`, `Wizard staff`, `Bamboo`
+
+Params (8): `staff/ring`, `staff/pitch_semitones`, `ground/level`, `ground/thump`, `shape/variation`, `space/room`, `space/width`, `master/gain`
+
+### `shield_block`
+
+*Event.* A shield taking a blow: a wooden shield's boom and crack, or a metal one's clang, held (and damped) by the arm. `edge` adds the striking blade's own ring. trigger() per block.
+
+Inputs:
+
+- `force` (0.8): How hard the blow is: 0 a tap .. 1 full force (louder, brighter)
+- `distance` (0): 0 = right here, 1 = far off (duller, quieter, roomier)
+- `material` (0): The shield: 0 wood (planks and leather: a boom and a crack), 1 metal (a clang), between for a wooden shield with an iron rim and boss
+- `size` (0.5): 0 small (a dagger, a wand, a buckler) .. 1 huge (a greatsword, a long pole, a tower shield): lower and longer
+- `edge` (0.5): What hits it: 0 something blunt (a club, a fist), 1 a blade's edge (a bite and the blade's own ring)
+
+Presets (3): `Default`, `Tower shield`, `Buckler`
+
+Params (8): `shield/ring`, `shield/pitch_semitones`, `shield/boom`, `hit/edge`, `shape/variation`, `space/room`, `space/width`, `master/gain`
+
+### `bow`
+
+*Continuous.* A bow: drive `draw` from 0 to 1 as the string is pulled (the limbs creak and the string rubs, more as the tension grows), then drop it to 0 to loose the arrow (or call trigger()): the string's thrum, the limbs' thwack, a slap and the arrow whooshing away. The release is as strong as the draw was.
+
+Inputs:
+
+- `draw` (0): How far the string is drawn, 0 at rest .. 1 full draw. A sudden drop is the release
+- `size` (0.5): 0 a short bow (higher, snappier) .. 1 a longbow (lower, deeper thrum)
+- `distance` (0): 0 = in your hands, 1 = far off
+
+Presets (4): `Default`, `Longbow`, `Shortbow`, `Composite`
+
+Params (9): `draw/creak`, `draw/string_rub`, `release/thrum`, `release/slap`, `release/arrow_whoosh`, `shape/variation`, `space/room`, `space/width`, `master/gain`
+
+### `arrow_hit`
+
+*Event.* An arrow arriving: into wood (a hard knock and the shaft's buzzing quiver), earth (a dull thud and spray of soil) or a straw target (a soft thump and rustle), optionally after its whoosh flying in (`flyby`, which delays the hit by up to 0.25 s). trigger() per arrow.
+
+Inputs:
+
+- `force` (0.8): Arrow speed: 0 a lob .. 1 a full-draw shot
+- `distance` (0): 0 = right here, 1 = far off
+- `target` (0): What it hits: 0 wood (a post, a door, a tree), 0.5 earth, 1 a straw target or a sack
+- `flyby` (0): 0 just the hit .. 1 the arrow's whoosh comes in first (from a shooter far off)
+
+Presets (3): `Default`, `Bolt`, `Long quiver`
+
+Params (8): `hit/knock`, `hit/quiver`, `hit/quiver_hz`, `flyby/level`, `shape/variation`, `space/room`, `space/width`, `master/gain`
+
+### `armour`
+
+*Continuous.* Armour and clothing moving with a character, as a continuous layer: a robe's rustle, leather's creak, chainmail's jingle or plate's clank, in bursts with the gait (each footfall and the arm swing between). Drive `speed` from the character's speed; it walks its own gait, or call trigger() on every footstep to sync it to `footstep`.
+
+Inputs:
+
+- `speed` (0): The character's speed: 0 standing still (silent) .. 0.4 walking .. 1 running (more, harder bursts, faster gait)
+- `material` (0.33): What they wear: 0 a cloth robe, 0.33 leather, 0.67 chainmail, 1 plate (between blends the two neighbours)
+- `weight` (0.5): 0 light and small .. 1 a heavy, armoured giant: lower, harder clanks
+- `distance` (0): 0 = the player, 1 = far off
+- `gait` (1): 1: walks its own gait at `speed`. 0: no gait of its own, only trigger() (call it from your footsteps)
+
+Presets (4): `Default`, `Knight`, `Rogue`, `Mage`
+
+Params (10): `gait/steps_per_s`, `gait/between_steps`, `layer/cloth`, `layer/leather`, `layer/chainmail`, `layer/plate`, `shape/variation`, `space/room`, `space/width`, `master/gain`
+
+### `spell_charge`
+
+*Continuous.* A spell charging in the hands, by element: fire roars and crackles, ice frosts and tinkles, lightning sparks and buzzes, water bubbles and swirls, earth rumbles and grinds, arcane shimmers. A rising hum under all of it. Ramp `charge` while the button is held; silent at 0. Pair it with `spell_cast` on release.
+
+Inputs:
+
+- `charge` (0): 0 nothing .. 1 fully charged: louder, denser, higher
+- `element` (0): 0 fire, 0.2 ice, 0.4 lightning, 0.6 water, 0.8 earth, 1 arcane (between two blends them)
+- `distance` (0): 0 = right here, 1 = far off (duller, quieter, roomier)
+
+Presets (4): `Default`, `Pure tone`, `Raw`, `Temple`
+
+Params (6): `charge/texture`, `charge/hum`, `charge/pitch_semitones`, `space/room`, `space/width`, `master/gain`
+
+### `spell_cast`
+
+*Event.* A spell released, by element: fire bursts with a whoosh and roars on, ice crystallises in a rising run and shatters, lightning cracks and sparks with a boom after, water rushes out and splashes, earth heaves with a thud and tumbling stones, arcane swells into a bloom of glassy partials. trigger() per cast (after `spell_charge`, pass its charge as `power`).
+
+Inputs:
+
+- `power` (0.8): 0 a cantrip .. 1 a mighty spell: louder, bigger, longer
+- `distance` (0): 0 = right here, 1 = far off (duller, quieter, roomier)
+- `element` (0): 0 fire, 0.2 ice, 0.4 lightning, 0.6 water, 0.8 earth, 1 arcane (between two blends them)
+
+Presets (3): `Default`, `Big spell`, `Quick spell`
+
+Params (6): `spell/pitch_semitones`, `spell/size`, `shape/variation`, `space/room`, `space/width`, `master/gain`
+
+### `heal`
+
+*Event.* Healing: a rising run of glassy chimes over a warm glow, with sparkle. More `power` (more health restored) is more notes, louder and longer. trigger() per heal.
+
+Inputs:
+
+- `power` (0.8): 0 a cantrip .. 1 a mighty spell: louder, bigger, longer
+- `distance` (0): 0 = right here, 1 = far off (duller, quieter, roomier)
+
+Presets (4): `Default`, `Low`, `High`, `Temple`
+
+Params (5): `spell/pitch_semitones`, `shape/variation`, `space/room`, `space/width`, `master/gain`
+
+### `teleport`
+
+*Event.* Teleport: vanishing is a rising, sucking swell that ends in a pop; arriving a pop that bursts out into a falling whoosh. trigger() per jump.
+
+Inputs:
+
+- `power` (0.8): 0 a cantrip .. 1 a mighty spell: louder, bigger, longer
+- `distance` (0): 0 = right here, 1 = far off (duller, quieter, roomier)
+- `arrive` (0): 0 vanishing (sucked away into a pop) .. 1 arriving (a pop bursting out)
+
+Presets (4): `Default`, `Low`, `High`, `Temple`
+
+Params (5): `spell/pitch_semitones`, `shape/variation`, `space/room`, `space/width`, `master/gain`
+
+### `magic_shield`
+
+*Continuous.* A magic barrier: a humming chord with a glassy shimmer while `strength` is up (raising it from 0 is the shield coming up), trigger() for a hit (a glassy ring and a ripple through the hum, as hard as `impact`); `damage` makes it flicker and crackle as it fails.
+
+Inputs:
+
+- `strength` (0): 0 down (silent) .. 1 full strength: louder and brighter
+- `impact` (0.7): Force of the next hit (trigger()): 0 a pebble .. 1 a giant's blow
+- `damage` (0): 0 intact .. 1 about to break: flicker, crackle, a wavering pitch
+- `distance` (0): 0 = right here, 1 = far off (duller, quieter, roomier)
+
+Presets (3): `Default`, `Ward`, `Bulwark`
+
+Params (8): `hum/hz`, `hum/level`, `hum/shimmer`, `hit/ring`, `hit/ripple`, `space/room`, `space/width`, `master/gain`
+
+### `enchant`
+
+*Event.* Enchanting an item, a blessing, a buff: a sparkling, climbing run of glassy pings over a soft glow and an airy shimmer. trigger() per enchantment.
+
+Inputs:
+
+- `power` (0.8): 0 a cantrip .. 1 a mighty spell: louder, bigger, longer
+- `distance` (0): 0 = right here, 1 = far off (duller, quieter, roomier)
+- `length` (0.3): 0 a quick twinkle (0.4 s) .. 1 a long enchantment (2.4 s)
+
+Presets (4): `Default`, `Low`, `High`, `Temple`
+
+Params (5): `spell/pitch_semitones`, `shape/variation`, `space/room`, `space/width`, `master/gain`
+
+### `portal`
+
+*Continuous.* A magic portal or rift: a deep drone, a wash of air swirling around it (spinning across the stereo field, faster as it grows), gusts, crackle and sparkle. `intensity` from a flicker to a roaring gate; silent at 0.
+
+Inputs:
+
+- `intensity` (0.6): 0 closed .. 1 roaring open: louder, faster spin, more crackle
+- `size` (0.5): 0 a small rift (higher) .. 1 a great gate (deeper, slower)
+- `distance` (0): 0 = right here, 1 = far off (duller, quieter, roomier)
+
+Presets (3): `Default`, `Rift`, `Ancient gate`
+
+Params (7): `portal/drone`, `portal/swirl`, `portal/spin_hz`, `portal/sparkle`, `space/room`, `space/width`, `master/gain`
+
+### `crystal`
+
+*Continuous.* A humming magic crystal (a singing bowl's partials, each a slowly beating pair) whose hum swells with `glow`; trigger() strikes it (a touch, a hit: a long glassy ring on the same partials). Crystal caves, glowing gems, a mage tower's focus.
+
+Inputs:
+
+- `glow` (0.5): 0 dormant (silent) .. 1 blazing: the hum's level and brightness
+- `size` (0.5): 0 a small shard (higher) .. 1 a great crystal (lower, longer ring)
+- `force` (0.6): How hard the next trigger() strikes it
+- `distance` (0): 0 = right here, 1 = far off (duller, quieter, roomier)
+
+Presets (3): `Default`, `Deep crystal`, `Shard`
+
+Params (7): `crystal/hz`, `crystal/hum`, `crystal/beat_hz`, `touch/ring`, `space/room`, `space/width`, `master/gain`
+
+### `potion`
+
+*Event.* A potion bottle: `action` 0 clinks it (glass on glass or a table), 0.5 pulls the cork (a squeak and a ringing pop, lower when emptier), 1 drinks it (a few gulps, each a throat thump and the bottle's glug). trigger() per action.
+
+Inputs:
+
+- `force` (0.7): How vigorously: 0 gently (soft clink, slow sips) .. 1 roughly (a hard clink, big gulps)
+- `distance` (0): 0 = right here, 1 = far off
+- `action` (0): 0 clink (picked up, set down), 0.5 uncork, 1 drink
+- `fill` (0.8): How full it is: 0 empty .. 1 full (a fuller bottle clinks higher and pops higher)
+- `size` (0.4): 0 a tiny vial .. 1 a big flask (lower)
+
+Presets (3): `Default`, `Vial`, `Big flask`
+
+Params (8): `bottle/glass_hz`, `bottle/neck_hz`, `cork/squeak`, `drink/gulps`, `shape/variation`, `space/room`, `space/width`, `master/gain`
+
+### `cauldron`
+
+*Continuous.* A bubbling cauldron or boiling pot: a swarm of small bubbles, big ones bursting with a low bloop, the roil of a full boil. `magic` adds a glassy shimmer to the bursts (a witch's brew). Continuous; `heat` from a simmer to a rolling boil.
+
+Inputs:
+
+- `heat` (0.5): 0 still .. 0.3 simmering .. 1 a rolling boil
+- `size` (0.6): 0 a small pot .. 1 a great cauldron (bigger, lower, slower bubbles)
+- `magic` (0): 0 a plain brew .. 1 a magic one: bursts shimmer and ring
+- `distance` (0): 0 = right here, 1 = far off
+
+Presets (3): `Default`, `Thick brew`, `Kettle`
+
+Params (7): `boil/bubbles`, `boil/bloops`, `boil/roil`, `boil/thickness`, `space/room`, `space/width`, `master/gain`
+
+### `page`
+
+*Event.* Paper: a book's page turned (lifted with a crinkle, an air swish as it swings over, a soft flap as it lands) or a scroll unrolled (a long crackling unfurl, slowing as it opens, and a tap of its rod). trigger() per page.
+
+Inputs:
+
+- `speed` (0.5): 0 a careful turn .. 1 flipped fast
+- `distance` (0): 0 = right here, 1 = far off
+- `size` (0.5): 0 a small notebook .. 1 a great tome or a long scroll
+- `kind` (0): 0 a book's page, 1 a scroll (parchment) unrolling
+
+Presets (3): `Default`, `Old parchment`, `Thin pages`
+
+Params (8): `paper/crinkle`, `paper/swish`, `paper/flap`, `paper/stiffness`, `shape/variation`, `space/room`, `space/width`, `master/gain`
+
+### `chest`
+
+*Event.* A treasure chest: the latch clicks, the hinges creak as the lid lifts, the lid knocks back against its stop, and the treasure inside shifts (coins clinking) with a glint. `open` 0 slams it shut instead. trigger() per open or close.
+
+Inputs:
+
+- `speed` (0.5): 0 eased open slowly (a long creak) .. 1 flung open (short creak, a hard knock)
+- `distance` (0): 0 = right here, 1 = far off (duller, quieter, roomier)
+- `size` (0.5): 0 a small casket .. 1 a great iron-bound chest (lower, heavier)
+- `treasure` (0.7): 0 empty .. 1 full of gold (coins shift and clink, a glint)
+- `lock` (0.5): 0 no latch .. 1 a heavy lock clicking open first
+- `open` (1): 1 open it .. 0 slam it shut
+
+Presets (4): `Default`, `Old creaky`, `Oiled`, `Cave`
+
+Params (10): `hinge/creak`, `hinge/hz`, `latch/level`, `lid/knock`, `treasure/coins`, `treasure/sparkle`, `shape/variation`, `space/room`, `space/width`, `master/gain`
+
+### `torch`
+
+*Continuous.* A burning torch on a wall or in a hand: `fire`'s Torch flame (a fluttering roar with a little crackle), and when it is swung through the air the flame roars and whooshes with the motion. Continuous.
+
+Inputs:
+
+- `intensity` (0.5): 0 guttering .. 1 blazing
+- `swing` (0): How fast the torch moves: 0 still on its sconce .. 1 swung hard (the flame roars, a whoosh)
+- `distance` (0): 0 = right here, 1 = far off (duller, quieter, roomier)
+
+Presets (3): `Default`, `Sconce`, `Brazier`
+
+Params (6): `torch/flame`, `torch/crackle`, `swing/whoosh`, `space/room`, `space/width`, `master/gain`
+
+### `lever`
+
+*Event.* A lever pulled: its pawl ratcheting over the teeth (or a rusty pivot squealing), a heavy clunk as it hits the end, and far off, `lever/mechanism`: something in the walls answering with a low thud. trigger() per pull.
+
+Inputs:
+
+- `force` (0.7): How hard it is pulled: 0 eased over .. 1 yanked (faster, a harder clunk)
+- `distance` (0): 0 = right here, 1 = far off (duller, quieter, roomier)
+- `size` (0.5): 0 a small switch .. 1 a great iron lever (lower, slower)
+- `material` (1): 0 a wooden lever (knocks), 1 iron (clanks)
+- `rust` (0.3): 0 oiled .. 1 rusty (the pivot squeals)
+
+Presets (3): `Default`, `Smooth switch`, `Dungeon lever`
+
+Params (8): `lever/ratchet`, `lever/clicks`, `lever/clunk`, `lever/mechanism`, `shape/variation`, `space/room`, `space/width`, `master/gain`
+
+### `portcullis`
+
+*Continuous.* A portcullis, drawbridge or heavy gate on chains: while `move` is up the chains rattle, the winch's pawl clicks (raising) and the timber and iron groan; when it stops it lands with a deep thud and the bars ring (lowered) or the pawl catches (raised). trigger() for a slam at any time.
+
+Inputs:
+
+- `move` (0): How fast it moves, 0 still .. 1 fast; stopping after a run lands it
+- `raise` (1): 1 winched up (pawl clicks), 0 let down (the chain runs free, a slam at the bottom)
+- `size` (0.6): 0 a small iron gate .. 1 a castle portcullis or drawbridge (lower, slower, heavier)
+- `distance` (0): 0 = right here, 1 = far off (duller, quieter, roomier)
+
+Presets (3): `Default`, `Drawbridge`, `Iron gate`
+
+Params (9): `chain/rattle`, `winch/pawl`, `winch/clicks_per_s`, `gate/groan`, `gate/groan_hz`, `gate/slam`, `space/room`, `space/width`, `master/gain`
 
 ## Model files
 

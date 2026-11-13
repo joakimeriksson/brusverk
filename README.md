@@ -94,6 +94,7 @@ input and preset, is in the [sound catalog](docs/sound-catalog.md).
 | animals, creatures | `horse`, `wolf_howl`, `whale_song`, `bat_colony`, `creature_idle`, `creature_growl` | Animals by species, and creature calls from a mouse to a dragon |
 | jungle | `parrot`, `toucan`, `jaguar`, `crocodile`, `piranha` | Rainforest creature calls |
 | platformer | `vine`, `rope_bridge`, `boulder`, `stone_door`, `quicksand`, `climb` | Movement and temple traps for adventure games |
+| fantasy | `swing`, `blade_clang`, `bow`, `armour`, `spell_charge`, `spell_cast`, `potion`, `chest`, `portcullis` | Blades, bows, armour, spells by element, potions and dungeon furniture for RPGs |
 | foley, materials | `footstep`, `strike`, `roll` | Footsteps on nine surfaces; struck and rolling wood, metal, glass, stone |
 | music | `jungle_music`, `cozy_music`, `fantasy_music`, `action_music`, `explore_music`, `title_music`, `chip_music`, `jungle_sting` | Endless adaptive music in seven styles on modelled instruments (and the SID chip), with stings in key and on the beat; see [docs/music.md](docs/music.md) |
 | ui, chip | `ui_click`, `ui_coin`, `ui_level_up`, `chip_sfx`, `sid` | Menu and game feedback in several styles; an emulated C64 SID chip |

@@ -7,6 +7,7 @@ pub mod ambient;
 pub mod animals;
 pub mod birdsong;
 pub mod chip;
+pub mod fantasy;
 pub mod foley;
 pub mod landscape;
 pub mod fx;
@@ -213,4 +214,27 @@ registry!(
     music::styles::FantasyMusic,
     music::styles::TitleMusic,
     music::styles::ChipMusic,
+    fantasy::Swing,
+    fantasy::BladeClang,
+    fantasy::BladeDraw,
+    fantasy::StaffKnock,
+    fantasy::ShieldBlock,
+    fantasy::Bow,
+    fantasy::ArrowHit,
+    fantasy::Armour,
+    fantasy::SpellCharge,
+    fantasy::SpellCast,
+    fantasy::Heal,
+    fantasy::Teleport,
+    fantasy::MagicShield,
+    fantasy::Enchant,
+    fantasy::Portal,
+    fantasy::Crystal,
+    fantasy::Potion,
+    fantasy::Cauldron,
+    fantasy::Page,
+    fantasy::Chest,
+    fantasy::Torch,
+    fantasy::Lever,
+    fantasy::Portcullis,
 );
