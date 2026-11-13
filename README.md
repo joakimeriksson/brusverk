@@ -95,6 +95,7 @@ input and preset, is in the [sound catalog](docs/sound-catalog.md).
 | jungle | `parrot`, `toucan`, `jaguar`, `crocodile`, `piranha` | Rainforest creature calls |
 | platformer | `vine`, `rope_bridge`, `boulder`, `stone_door`, `quicksand`, `climb` | Movement and temple traps for adventure games |
 | fantasy | `swing`, `blade_clang`, `bow`, `armour`, `spell_charge`, `spell_cast`, `potion`, `chest`, `portcullis` | Blades, bows, armour, spells by element, potions and dungeon furniture for RPGs |
+| cozy, farm animals | `dog_bark`, `cat_purr`, `rooster`, `chicken_flock`, `herd`, `chop`, `kettle`, `door`, `reel` | Pets and farm animals transcribed from recordings; garden, kitchen, fishing, house and mill sounds for cozy games |
 | foley, materials | `footstep`, `strike`, `roll` | Footsteps on nine surfaces; struck and rolling wood, metal, glass, stone |
 | music | `jungle_music`, `cozy_music`, `fantasy_music`, `action_music`, `explore_music`, `title_music`, `chip_music`, `jungle_sting` | Endless adaptive music in seven styles on modelled instruments (and the SID chip), with stings in key and on the beat; see [docs/music.md](docs/music.md) |
 | ui, chip | `ui_click`, `ui_coin`, `ui_level_up`, `chip_sfx`, `sid` | Menu and game feedback in several styles; an emulated C64 SID chip |

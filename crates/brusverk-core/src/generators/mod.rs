@@ -28,6 +28,7 @@ pub mod vehicles;
 pub mod voice;
 pub mod water;
 pub mod wildlife;
+pub mod cozy;
 
 use crate::model::{Generator, Model, ModelDesc, Native};
 
@@ -237,4 +238,39 @@ registry!(
     fantasy::Torch,
     fantasy::Lever,
     fantasy::Portcullis,
+    cozy::wood::Chop,
+    cozy::wood::Saw,
+    cozy::wood::Hammer,
+    cozy::kitchen::Sizzle,
+    cozy::kitchen::Boil,
+    cozy::kitchen::Kettle,
+    cozy::home::Door,
+    cozy::home::ShopBell,
+    cozy::home::Coins,
+    cozy::garden::Dig,
+    cozy::garden::WateringCan,
+    cozy::garden::Harvest,
+    cozy::garden::Rustle,
+    cozy::fishing::FishingCast,
+    cozy::fishing::Reel,
+    cozy::fishing::Bobber,
+    cozy::fishing::FishSplash,
+    cozy::mill::Windmill,
+    cozy::mill::WaterWheel,
+    cozy::mill::Cart,
+    cozy::pets::DogBark,
+    cozy::pets::DogWhine,
+    cozy::pets::DogPant,
+    cozy::pets::DogGrowl,
+    cozy::pets::CatMeow,
+    cozy::pets::CatPurr,
+    cozy::pets::CatHiss,
+    cozy::farm::Rooster,
+    cozy::farm::CowMoo,
+    cozy::farm::SheepBleat,
+    cozy::farm::GoatBleat,
+    cozy::farm::PigGrunt,
+    cozy::farm::DuckQuack,
+    cozy::farm::ChickenFlock,
+    cozy::farm::HerdGen,
 );

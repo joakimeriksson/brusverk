@@ -3,7 +3,7 @@
 <!-- Generated from the code. Do not edit by hand: change the generators, then run
      cargo run -p brusverk-core --example catalog --release > docs/sound-catalog.md -->
 
-Every sound Brusverk ships, generated from the code. There are **185 native generators** (84 continuous, 101 events) in 19 families, with 857 presets between them (each counts its `Default`), and **14 model files** in [`models/`](../models/).
+Every sound Brusverk ships, generated from the code. There are **220 native generators** (99 continuous, 121 events) in 20 families, with 1031 presets between them (each counts its `Default`), and **14 model files** in [`models/`](../models/).
 
 To regenerate this page after changing a generator, from the repository root:
 
@@ -30,7 +30,7 @@ cargo run -p brusverk-core --example catalog --release > docs/sound-catalog.md
 | [nature](#family-nature) | 13 | 12 | 1 |
 | [landscape](#family-landscape) | 11 | 8 | 3 |
 | [water](#family-water) | 6 | 5 | 1 |
-| [animals](#family-animals) | 14 | 7 | 7 |
+| [animals](#family-animals) | 29 | 12 | 17 |
 | [creatures](#family-creatures) | 7 | 1 | 6 |
 | [jungle](#family-jungle) | 5 | 1 | 4 |
 | [platformer](#family-platformer) | 13 | 8 | 5 |
@@ -45,8 +45,9 @@ cargo run -p brusverk-core --example catalog --release > docs/sound-catalog.md
 | [sport](#family-sport) | 1 | 1 | 0 |
 | [ambient](#family-ambient) | 5 | 5 | 0 |
 | [fx](#family-fx) | 34 | 1 | 33 |
+| [cozy](#family-cozy) | 20 | 10 | 10 |
 | [fantasy](#family-fantasy) | 23 | 9 | 14 |
-| **total** | **185** | **84** | **101** |
+| **total** | **220** | **99** | **121** |
 | [model files](#model-files) | 14 | | |
 
 ## Family: nature
@@ -518,6 +519,21 @@ Params (9): `vessel/empty_hz`, `vessel/rise`, `vessel/neck`, `vessel/resonance`,
 | [`elephant_trumpet`](#elephant_trumpet) | event | 4 | An elephant's trumpet, transcribed: about a second at 650..870 Hz, rising 3..4 semitones and holding, brassy and rough, breaking down at the end; then a low rumble. |
 | [`whale_song`](#whale_song) | continuous | 3 | A humpback whale singing, heard underwater: transcribed units (moans that fall at the end, low moans, whoops up ten semitones, cries that drop away, zigzag squeals at 2..3 kHz, pulsed groans) in phrases that repeat as themes, in a long dark reverb. |
 | [`hyena_whoop`](#hyena_whoop) | event | 3 | A spotted hyena: a bout of rising whoops ('whoo-OOP', 2..4 s apart) with the timbre of a transcribed moan; excited, the giggle (a run of short noisy arches, 3..5 a second) and a falling moan. |
+| [`dog_bark`](#dog_bark) | event | 6 | A dog barking, transcribed from CC0 recordings: barks of 0.2 s with an arched pitch, rough and breathy, in bouts whose length and spacing follow the dog's size (small dogs yap singly, big dogs woof in runs) and excitement. |
+| [`dog_whine`](#dog_whine) | event | 6 | A dog whining, transcribed: a nearly pure tone falling 6..10 semitones and swelling with a slow wobble, or a few short whimpering swoops. |
+| [`dog_pant`](#dog_pant) | continuous | 5 | A dog panting, measured on recordings: out- and in-breaths alternating, 4.5 strokes a second when calm and heavy up to 10 when hot or after a run; the out-breath ramps up and cuts off, the in-breath decays. |
+| [`dog_growl`](#dog_growl) | continuous | 5 | A dog growling, measured on recordings: a soft growl is a rattle of pulses at about 19 a second, no pitch, formants at 200 and 500 Hz, held through each out-breath with short in-breaths; angrier, it gains a voice under the rattle, brighter and louder (a snarl). |
+| [`cat_meow`](#cat_meow) | event | 5 | A cat meowing, transcribed: the formants sweep as the mouth opens and closes ("i-a-ow"), the pitch rises and falls with a 6 Hz vibrato; short and falling when polite, long and rising when demanding. |
+| [`cat_purr`](#cat_purr) | continuous | 4 | A cat purring, measured on recordings: pulses at 25..27 a second, in alternating breaths (a louder one of 0.4..0.8 s, a softer one of 0.3..0.5 s) split by short dips. |
+| [`cat_hiss`](#cat_hiss) | event | 5 | A cat hissing: air through bared teeth, centred near 6 kHz, a slow swell; angry, a spit first. |
+| [`rooster`](#rooster) | event | 5 | A rooster's crow, transcribed: "cock", a gap, "a-doo", a held "dle-doooo" that turns rough and chaotic, and a clean falling "ooo", with a wide 5 Hz vibrato. |
+| [`cow_moo`](#cow_moo) | event | 5 | A cow mooing, transcribed: a glide up 8 semitones into a held note with vibrato and tremolo, the mouth opening from "mm" to "ooo", a falling end; or a bawl that jumps up an octave. |
+| [`sheep_bleat`](#sheep_bleat) | event | 5 | A sheep bleating, transcribed: a steady nasal "baa" with a 6 Hz vibrato and shallow tremolo, falling at the end; lambs quaver more. |
+| [`goat_bleat`](#goat_bleat) | event | 5 | A goat bleating, transcribed: the fast, deep tremolo of "meh-eh-eh" (10..13 Hz, ±4..8 dB), the pitch jumping with each pulse. |
+| [`pig_grunt`](#pig_grunt) | event | 5 | A pig grunting, transcribed: creaky nasal grunts (pulses at 50..60 Hz, formants 185, 650 and 1050 Hz) about two a second, or a rough squeal. |
+| [`duck_quack`](#duck_quack) | event | 5 | A duck quacking, transcribed: short nasal quacks (one strong formant near 1.5 kHz), about four a second in a run that starts loud and fades. |
+| [`chicken_flock`](#chicken_flock) | continuous | 5 | Hens in a yard, transcribed: each clucks in runs of three to six (about five a second, the second harmonic ringing), and now and then a run ends in a rising "BAGAWK" (more with `mood`). |
+| [`herd`](#herd) | continuous | 7 | A field of farm animals (sheep, goats, cows, ducks or pigs by `herd/kind`), each calling now and then from its own place and distance, with the transcribed calls of the single-animal events. |
 
 ### `wolf_howl`
 
@@ -720,6 +736,226 @@ Inputs:
 Presets (3): `Default`, `Night`, `Young`
 
 Params (5): `voice/pitch_semitones`, `shape/length`, `shape/variation`, `space/room`, `master/gain`
+
+### `dog_bark`
+
+*Event.* A dog barking, transcribed from CC0 recordings: barks of 0.2 s with an arched pitch, rough and breathy, in bouts whose length and spacing follow the dog's size (small dogs yap singly, big dogs woof in runs) and excitement.
+
+Inputs:
+
+- `power` (1): A soft call .. full voice: level and brightness
+- `distance` (0): 0 = right here, 1 = across the farm (duller, quieter)
+- `size` (0.5): 0 a small dog (high, noisy yaps, singly) .. 0.5 a collie .. 1 a big dog (deep, in runs of two or three)
+- `excitement` (0.5): 0 one bark .. 1 an excited run of five or six, higher and quicker
+
+Presets (6): `Default`, `Farm dog`, `Gruff`, `Yappy`, `Indoors`, `Far off`
+
+Params (7): `voice/pitch_semitones`, `voice/brightness`, `voice/roughness`, `shape/length`, `shape/variation`, `space/room`, `master/gain`
+
+### `dog_whine`
+
+*Event.* A dog whining, transcribed: a nearly pure tone falling 6..10 semitones and swelling with a slow wobble, or a few short whimpering swoops.
+
+Inputs:
+
+- `power` (1): A soft call .. full voice: level and brightness
+- `distance` (0): 0 = right here, 1 = across the farm (duller, quieter)
+- `size` (0.5): 0 a small dog or puppy (higher) .. 1 a big dog
+- `mood` (0.5): 0..0.3 a few short whimpers .. 1 a long pleading whine, falling and swelling
+
+Presets (6): `Default`, `Farm dog`, `Gruff`, `Yappy`, `Indoors`, `Far off`
+
+Params (7): `voice/pitch_semitones`, `voice/brightness`, `voice/roughness`, `shape/length`, `shape/variation`, `space/room`, `master/gain`
+
+### `dog_pant`
+
+*Continuous.* A dog panting, measured on recordings: out- and in-breaths alternating, 4.5 strokes a second when calm and heavy up to 10 when hot or after a run; the out-breath ramps up and cuts off, the in-breath decays. `effort` 0 is silent.
+
+Inputs:
+
+- `effort` (0.5): 0 silent .. 0.3 calm, slow pants .. 1 fast and loud after a run
+- `size` (0.5): 0 a small dog (quick, high) .. 1 a big dog (slow, deep)
+- `distance` (0): 0 at your side .. 1 across the yard
+
+Presets (5): `Default`, `Close`, `Big dog`, `Small dog`, `Indoors`
+
+Params (5): `voice/pitch_semitones`, `voice/brightness`, `voice/rate`, `space/room`, `master/gain`
+
+### `dog_growl`
+
+*Continuous.* A dog growling, measured on recordings: a soft growl is a rattle of pulses at about 19 a second, no pitch, formants at 200 and 500 Hz, held through each out-breath with short in-breaths; angrier, it gains a voice under the rattle, brighter and louder (a snarl). `anger` 0 is silent.
+
+Inputs:
+
+- `anger` (0.4): 0 silent .. 0.3 a low warning rumble .. 1 a snarl
+- `size` (0.6): 0 a small dog .. 1 a big dog: deeper, slower rattle
+- `distance` (0): 0 right in front of you .. 1 across the yard
+
+Presets (5): `Default`, `Close`, `Big dog`, `Small dog`, `Indoors`
+
+Params (5): `voice/pitch_semitones`, `voice/brightness`, `voice/rate`, `space/room`, `master/gain`
+
+### `cat_meow`
+
+*Event.* A cat meowing, transcribed: the formants sweep as the mouth opens and closes ("i-a-ow"), the pitch rises and falls with a 6 Hz vibrato; short and falling when polite, long and rising when demanding.
+
+Inputs:
+
+- `power` (1): A soft call .. full voice: level and brightness
+- `distance` (0): 0 = right here, 1 = across the farm (duller, quieter)
+- `size` (0.5): 0 a kitten (high mew) .. 0.5 a cat .. 1 a big tom (lower)
+- `mood` (0.5): 0 a short polite mew .. 1 a long demanding meow
+
+Presets (5): `Default`, `House cat`, `Kitten`, `Old tom`, `Indoors`
+
+Params (7): `voice/pitch_semitones`, `voice/brightness`, `voice/roughness`, `shape/length`, `shape/variation`, `space/room`, `master/gain`
+
+### `cat_purr`
+
+*Continuous.* A cat purring, measured on recordings: pulses at 25..27 a second, in alternating breaths (a louder one of 0.4..0.8 s, a softer one of 0.3..0.5 s) split by short dips. `contentment` 0 is silent.
+
+Inputs:
+
+- `contentment` (0.7): 0 silent .. 1 a loud, contented purr
+- `size` (0.5): 0 a kitten .. 1 a big tom: slower, deeper
+- `distance` (0): 0 on your lap .. 1 across the room
+
+Presets (4): `Default`, `On your lap`, `Kitten`, `Big cat`
+
+Params (5): `voice/pitch_semitones`, `voice/brightness`, `voice/rate`, `space/room`, `master/gain`
+
+### `cat_hiss`
+
+*Event.* A cat hissing: air through bared teeth, centred near 6 kHz, a slow swell; angry, a spit first.
+
+Inputs:
+
+- `power` (1): A soft call .. full voice: level and brightness
+- `distance` (0): 0 = right here, 1 = across the farm (duller, quieter)
+- `size` (0.5): 0 a kitten .. 1 a big cat
+- `anger` (0.5): 0 a short warning hiss .. 1 a spit and a long hiss
+
+Presets (5): `Default`, `House cat`, `Kitten`, `Old tom`, `Indoors`
+
+Params (7): `voice/pitch_semitones`, `voice/brightness`, `voice/roughness`, `shape/length`, `shape/variation`, `space/room`, `master/gain`
+
+### `rooster`
+
+*Event.* A rooster's crow, transcribed: "cock", a gap, "a-doo", a held "dle-doooo" that turns rough and chaotic, and a clean falling "ooo", with a wide 5 Hz vibrato.
+
+Inputs:
+
+- `power` (1): A soft call .. full voice: level and brightness
+- `distance` (0): 0 = right here, 1 = across the farm (duller, quieter)
+- `size` (0.5): 0 a bantam (higher, shorter) .. 1 a big rooster
+- `mood` (0.5): 0 a short crow .. 1 a long drawn-out one
+
+Presets (5): `Default`, `Farmyard`, `In the barn`, `Across the fields`, `Cartoonish`
+
+Params (7): `voice/pitch_semitones`, `voice/brightness`, `voice/roughness`, `shape/length`, `shape/variation`, `space/room`, `master/gain`
+
+### `cow_moo`
+
+*Event.* A cow mooing, transcribed: a glide up 8 semitones into a held note with vibrato and tremolo, the mouth opening from "mm" to "ooo", a falling end; or a bawl that jumps up an octave.
+
+Inputs:
+
+- `power` (1): A soft call .. full voice: level and brightness
+- `distance` (0): 0 = right here, 1 = across the farm (duller, quieter)
+- `size` (0.5): 0 a calf (higher) .. 1 a bull (lower, bigger)
+- `mood` (0.5): 0 a short closed "mmm" .. 0.6 a full moo .. above 0.7 a bawl (low and breathy, then up an octave)
+
+Presets (5): `Default`, `Farmyard`, `In the barn`, `Across the fields`, `Cartoonish`
+
+Params (7): `voice/pitch_semitones`, `voice/brightness`, `voice/roughness`, `shape/length`, `shape/variation`, `space/room`, `master/gain`
+
+### `sheep_bleat`
+
+*Event.* A sheep bleating, transcribed: a steady nasal "baa" with a 6 Hz vibrato and shallow tremolo, falling at the end; lambs quaver more.
+
+Inputs:
+
+- `power` (1): A soft call .. full voice: level and brightness
+- `distance` (0): 0 = right here, 1 = across the farm (duller, quieter)
+- `size` (0.5): 0 a lamb (wide quavering vibrato) .. 0.5 a ewe .. 1 a ram (lower, rougher)
+- `mood` (0.5): 0 one bleat .. 1 a bout of up to three, more urgent
+
+Presets (5): `Default`, `Farmyard`, `In the barn`, `Across the fields`, `Cartoonish`
+
+Params (7): `voice/pitch_semitones`, `voice/brightness`, `voice/roughness`, `shape/length`, `shape/variation`, `space/room`, `master/gain`
+
+### `goat_bleat`
+
+*Event.* A goat bleating, transcribed: the fast, deep tremolo of "meh-eh-eh" (10..13 Hz, ±4..8 dB), the pitch jumping with each pulse.
+
+Inputs:
+
+- `power` (1): A soft call .. full voice: level and brightness
+- `distance` (0): 0 = right here, 1 = across the farm (duller, quieter)
+- `size` (0.5): 0 a kid (high, bright) .. 1 an adult goat (low, rough)
+- `mood` (0.5): 0 one bleat .. 1 a bout of up to three
+
+Presets (5): `Default`, `Farmyard`, `In the barn`, `Across the fields`, `Cartoonish`
+
+Params (7): `voice/pitch_semitones`, `voice/brightness`, `voice/roughness`, `shape/length`, `shape/variation`, `space/room`, `master/gain`
+
+### `pig_grunt`
+
+*Event.* A pig grunting, transcribed: creaky nasal grunts (pulses at 50..60 Hz, formants 185, 650 and 1050 Hz) about two a second, or a rough squeal.
+
+Inputs:
+
+- `power` (1): A soft call .. full voice: level and brightness
+- `distance` (0): 0 = right here, 1 = across the farm (duller, quieter)
+- `size` (0.5): 0 a piglet .. 1 a big sow or boar
+- `excitement` (0.5): 0 one grunt .. 0.8 a run of oinks .. above 0.8 a squeal
+
+Presets (5): `Default`, `Farmyard`, `In the barn`, `Across the fields`, `Cartoonish`
+
+Params (7): `voice/pitch_semitones`, `voice/brightness`, `voice/roughness`, `shape/length`, `shape/variation`, `space/room`, `master/gain`
+
+### `duck_quack`
+
+*Event.* A duck quacking, transcribed: short nasal quacks (one strong formant near 1.5 kHz), about four a second in a run that starts loud and fades.
+
+Inputs:
+
+- `power` (1): A soft call .. full voice: level and brightness
+- `distance` (0): 0 = right here, 1 = across the farm (duller, quieter)
+- `size` (0.5): 0 a duckling .. 1 a big duck
+- `excitement` (0.5): 0 one quack .. 1 a laughing run of six or seven, fading
+
+Presets (5): `Default`, `Farmyard`, `In the barn`, `Across the fields`, `Cartoonish`
+
+Params (7): `voice/pitch_semitones`, `voice/brightness`, `voice/roughness`, `shape/length`, `shape/variation`, `space/room`, `master/gain`
+
+### `chicken_flock`
+
+*Continuous.* Hens in a yard, transcribed: each clucks in runs of three to six (about five a second, the second harmonic ringing), and now and then a run ends in a rising "BAGAWK" (more with `mood`). Stereo. `activity` 0 is a sleepy henhouse.
+
+Inputs:
+
+- `activity` (0.5): 0 quiet .. 0.5 pecking about .. 1 feeding time
+- `mood` (0.2): 0 content clucking .. 1 alarmed: quicker runs, many BAGAWKs
+- `distance` (0.2): 0 among the hens .. 1 across the farm
+
+Presets (5): `Default`, `Free range`, `Henhouse`, `A few hens`, `Bantams`
+
+Params (9): `herd/kind`, `herd/count`, `herd/gap_seconds`, `voice/pitch_semitones`, `voice/size`, `space/spread`, `space/width`, `space/room`, `master/gain`
+
+### `herd`
+
+*Continuous.* A field of farm animals (sheep, goats, cows, ducks or pigs by `herd/kind`), each calling now and then from its own place and distance, with the transcribed calls of the single-animal events. Stereo. `activity` 0 is a quiet field.
+
+Inputs:
+
+- `activity` (0.5): 0 quiet .. 0.5 now and then .. 1 all calling (feeding time)
+- `mood` (0.3): 0 calm, single calls .. 1 restless: bouts, bawls, squeals
+- `distance` (0.3): 0 among them .. 1 a field away
+
+Presets (7): `Default`, `Sheep`, `Lambs and ewes`, `Goats`, `Cows`, `Duck pond`, `Pig pen`
+
+Params (9): `herd/kind`, `herd/count`, `herd/gap_seconds`, `voice/pitch_semitones`, `voice/size`, `space/spread`, `space/width`, `space/room`, `master/gain`
 
 ## Family: creatures
 
@@ -2569,6 +2805,322 @@ Inputs:
 Presets (2): `Default`, `Fast`
 
 Params (9): `shape/size`, `shape/pitch_semitones`, `shape/brightness`, `shape/punch`, `shape/variation`, `space/amount`, `space/tail`, `space/width`, `master/gain`
+
+## Family: cozy
+
+| Generator | Kind | Presets | What it is |
+|---|---|---:|---|
+| [`chop`](#chop) | event | 5 | An axe into a log: the blade's bite, the log's dull thock and, with `split`, the crack of the fibres and the two halves falling and bouncing. |
+| [`saw`](#saw) | continuous | 5 | A hand saw through wood: strokes back and forth (the push cuts louder than the pull), the teeth rasping at a rate that follows the blade's speed, the blade's faint ring and the wood under it. |
+| [`hammer`](#hammer) | event | 4 | A hammer on a nail: the nail's ring rises in pitch and shortens as it goes in (its free length shrinks), the hammer's tink, and the board's thud, which takes over on the last blows. |
+| [`sizzle`](#sizzle) | continuous | 6 | Food in a hot pan: a dense hiss of tiny bursts that swells and settles, spits of water and fat, and the oil bubbling under it. |
+| [`boil`](#boil) | continuous | 5 | A pot on the stove: the hiss of heating water, the first bubbles of a simmer, then a rolling boil of bursting bubbles and churning water; with the lid on it is muffled and the lid rattles. |
+| [`kettle`](#kettle) | continuous | 5 | A kettle on the stove: the water's rising roar and ticking as it heats, a lull just before the boil, then the whistle, breathy at first and rising to a full, wavering two-tone shriek. |
+| [`door`](#door) | event | 7 | A wooden door opening (the latch, then the hinge creaking through the swing) or closing (a shorter creak and the slam into the frame, the latch catching). |
+| [`shop_bell`](#shop_bell) | event | 5 | The bell over a shop door: a small brass bell on a coiled spring, struck again and again as the spring bounces, each strike softer. |
+| [`coins`](#coins) | event | 5 | Coins: dropped on a wooden counter (each lands with a tick and a ring, some bounce, and now and then one spins down faster and faster) or jingled in a cloth purse (muffled clinks in bursts and the cloth's rustle). |
+| [`dig`](#dig) | event | 5 | Digging garden soil: a spade pushed in (a crunch that builds, the blade's dull tick, a thud) and the spadeful thrown aside, or a hoe's chop and drag. |
+| [`watering_can`](#watering_can) | continuous | 5 | A watering can over a bed: a shower of drops from the rose pattering on soil (dull) or leaves (crisp), a puddle plinking as the soil gets wet. |
+| [`harvest`](#harvest) | event | 5 | Harvesting: a root crop pulled from the soil (roots tearing in a building crunch with little snaps, the pop as it comes free, crumbs falling, the leaves) or fruit picked (the plant shaking, the stem snapping). |
+| [`rustle`](#rustle) | continuous | 5 | Moving through tall grass or a crop field: a swish of leaves with every step, crisper when dry, and stalks knocking in thick crops. |
+| [`fishing_cast`](#fishing_cast) | event | 4 | A cast: the rod's whoosh as the tip sweeps past, the line running off the reel in fine fast ticks that slow down, and the lure landing out on the water. |
+| [`reel`](#reel) | continuous | 4 | A fishing reel: cranking in (clicks at the crank's rate, the gears' whir) and, when a fish takes line, the drag's fast ratchet screaming. |
+| [`bobber`](#bobber) | event | 4 | A fishing float: it lands with a small plop (a slap, the cavity's bubble, droplets falling back), or, with `bite`, twitches in little nibbles and is pulled under with a gulp. |
+| [`fish_splash`](#fish_splash) | event | 4 | A hooked fish thrashing at the surface: slaps of its body and tail, each with a gulp of air and a spray of droplets falling back. |
+| [`windmill`](#windmill) | continuous | 4 | A wooden windmill turning: a whoosh as each sail sweeps down past you, the cap and shaft creaking once a turn, the wooden gears' teeth knocking and, with `load`, the millstones grinding. |
+| [`water_wheel`](#water_wheel) | continuous | 4 | A wooden water wheel: each paddle slapping into the race in a steady rhythm, water pouring off the buckets, drips plinking, a wooden thunk and the axle creaking once a turn. |
+| [`cart`](#cart) | continuous | 5 | A wooden cart or wagon on a path: the wheels' rumble, gravel crunching or cobbles knocking under them, the load and boards rattling over bumps and the axle squeaking once a turn. |
+
+### `chop`
+
+*Event.* An axe into a log: the blade's bite, the log's dull thock and, with `split`, the crack of the fibres and the two halves falling and bouncing. Bigger logs are lower; every swing differs.
+
+Inputs:
+
+- `power` (1): A tap .. a full swing: level and brightness
+- `distance` (0): 0 = right here, 1 = across the yard (duller, quieter)
+- `size` (0.5): 0 kindling .. 1 a thick round: lower, longer
+- `split` (0): 0 the axe bites in and sticks .. 1 the log splits: a crack and the halves falling (chance in between)
+
+Presets (5): `Default`, `Firewood`, `Hardwood`, `Soft pine`, `Woodshed`
+
+Params (7): `wood/pitch_semitones`, `wood/hardness`, `chop/bite`, `split/pieces`, `shape/variation`, `space/room`, `master/gain`
+
+### `saw`
+
+*Continuous.* A hand saw through wood: strokes back and forth (the push cuts louder than the pull), the teeth rasping at a rate that follows the blade's speed, the blade's faint ring and the wood under it. `speed` 0 stops.
+
+Inputs:
+
+- `speed` (0.6): 0 stopped .. 1 sawing fast: strokes per second and the rasp's pitch
+- `pressure` (0.6): Light .. bearing down: level, grit and a lower rasp
+- `size` (0.5): 0 a thin batten .. 1 a thick log: longer strokes, a deeper body
+- `distance` (0): 0 right here .. 1 across the yard
+
+Presets (5): `Default`, `Crosscut`, `Rip saw`, `Bow saw on a log`, `Workshop`
+
+Params (7): `stroke/rate_hz`, `stroke/pull`, `teeth/per_cm`, `blade/ring`, `wood/hz`, `space/room`, `master/gain`
+
+### `hammer`
+
+*Event.* A hammer on a nail: the nail's ring rises in pitch and shortens as it goes in (its free length shrinks), the hammer's tink, and the board's thud, which takes over on the last blows. Drive `depth` up blow by blow.
+
+Inputs:
+
+- `power` (1): A tap .. a full blow
+- `distance` (0): 0 = right here, 1 = across the yard
+- `depth` (0.3): How far the nail is in: 0 just started (rings) .. 1 flush (a dull thud). Raise it blow by blow
+- `size` (0.5): 0 a tack .. 1 a big spike
+
+Presets (4): `Default`, `Fence post`, `Workbench`, `Roof shingle`
+
+Params (7): `nail/pitch_semitones`, `nail/ring`, `board/level`, `board/hz`, `shape/variation`, `space/room`, `master/gain`
+
+### `sizzle`
+
+*Continuous.* Food in a hot pan: a dense hiss of tiny bursts that swells and settles, spits of water and fat, and the oil bubbling under it. `heat` 0 is a cold pan.
+
+Inputs:
+
+- `heat` (0.7): 0 a cold pan .. 0.3 gentle .. 1 searing: rate and level of everything
+- `amount` (0.5): A little .. a full pan: level and density
+- `wetness` (0.4): Dry .. wet food (just dropped in, or water splashed): more spits and a louder burst
+- `distance` (0): 0 at the stove .. 1 the next room
+
+Presets (6): `Default`, `Bacon`, `Eggs`, `Steak`, `Stir fry`, `Pancake`
+
+Params (7): `hiss/hz`, `hiss/level`, `spit/per_second`, `spit/level`, `oil/level`, `space/room`, `master/gain`
+
+### `boil`
+
+*Continuous.* A pot on the stove: the hiss of heating water, the first bubbles of a simmer, then a rolling boil of bursting bubbles and churning water; with the lid on it is muffled and the lid rattles.
+
+Inputs:
+
+- `heat` (0.7): 0 still .. 0.3 heating (a faint hiss) .. 0.5 simmering .. 1 a rolling boil
+- `size` (0.5): 0 a small saucepan .. 1 a big stock pot: bigger, lower bubbles
+- `lid` (0): 0 no lid .. 1 lid on: muffled, and the lid rattles at a hard boil
+- `distance` (0): 0 at the stove .. 1 the next room
+
+Presets (5): `Default`, `Saucepan`, `Stock pot`, `Cauldron`, `Porridge`
+
+Params (6): `bubbles/mm`, `bubbles/level`, `churn/level`, `lid/rattle`, `space/room`, `master/gain`
+
+### `kettle`
+
+*Continuous.* A kettle on the stove: the water's rising roar and ticking as it heats, a lull just before the boil, then the whistle, breathy at first and rising to a full, wavering two-tone shriek.
+
+Inputs:
+
+- `heat` (0.5): 0 cold .. 0.6 roaring .. 0.8 the lull .. 0.85 starts to whistle .. 1 full whistle
+- `distance` (0): 0 at the stove .. 1 the next room
+
+Presets (5): `Default`, `Stovetop`, `Shrill`, `Old copper`, `Electric`
+
+Params (6): `whistle/hz`, `whistle/level`, `whistle/second`, `roar/level`, `space/room`, `master/gain`
+
+### `door`
+
+*Event.* A wooden door opening (the latch, then the hinge creaking through the swing) or closing (a shorter creak and the slam into the frame, the latch catching). Stick-slip creaks glide with the swing; harder is faster and louder.
+
+Inputs:
+
+- `power` (0.5): How hard: a gentle push (slow, long creak) .. flung or slammed
+- `distance` (0): 0 = right here, 1 = down the hall
+- `action` (0): 0 open (latch, then the swing) .. 1 close (the swing, then the slam)
+- `size` (0.5): 0 a cupboard door .. 0.5 a house door .. 1 a barn door: lower, slower
+
+Presets (7): `Default`, `Cottage door`, `Old creaky`, `Oiled`, `Barn door`, `Cupboard`, `Garden gate`
+
+Params (8): `hinge/creak`, `hinge/creak_hz`, `panel/hz`, `latch/level`, `latch/metal`, `shape/variation`, `space/room`, `master/gain`
+
+### `shop_bell`
+
+*Event.* The bell over a shop door: a small brass bell on a coiled spring, struck again and again as the spring bounces, each strike softer. With `bells/count` above 1, a jingle of several.
+
+Inputs:
+
+- `power` (0.8): How hard the door knocks it: a tinkle .. a long jangle
+- `distance` (0): 0 = right here, 1 = from the back room
+- `size` (0.5): 0 a tiny bell .. 1 a big one: lower, longer
+
+Presets (5): `Default`, `Shop door`, `Jingle bells`, `Brass bell`, `Tiny`
+
+Params (8): `bell/pitch_semitones`, `bell/ring`, `spring/bounces`, `spring/hz`, `bells/count`, `shape/variation`, `space/room`, `master/gain`
+
+### `coins`
+
+*Event.* Coins: dropped on a wooden counter (each lands with a tick and a ring, some bounce, and now and then one spins down faster and faster) or jingled in a cloth purse (muffled clinks in bursts and the cloth's rustle). `amount` sets how many.
+
+Inputs:
+
+- `power` (0.8): A gentle jingle or drop .. a hard shake or throw
+- `distance` (0): 0 = right here, 1 = across the shop
+- `amount` (0.4): 0 a single coin .. 1 a handful (15)
+- `purse` (0): 0 dropped on a wooden counter (a coin may spin down) .. 1 jingled in a cloth purse (muffled)
+
+Presets (5): `Default`, `Counter`, `Gold coins`, `Small change`, `Stone counter`
+
+Params (7): `coin/pitch_semitones`, `coin/ring`, `counter/hz`, `counter/spin`, `shape/variation`, `space/room`, `master/gain`
+
+### `dig`
+
+*Event.* Digging garden soil: a spade pushed in (a crunch that builds, the blade's dull tick, a thud) and the spadeful thrown aside, or a hoe's chop and drag. Wet soil is darker and squelchier; stones tick.
+
+Inputs:
+
+- `power` (0.8): Effort: a light scoop .. a full push (and a spadeful thrown aside)
+- `distance` (0): 0 = right here, 1 = across the field
+- `wetness` (0.3): 0 dry, crumbly soil .. 1 wet, heavy mud: darker, squelchier, fewer stones heard
+- `tool` (0): 0 a spade (push in, lever, throw) .. 1 a hoe (a chop and a drag)
+
+Presets (5): `Default`, `Garden bed`, `Stony ground`, `Sand`, `Clay`
+
+Params (7): `soil/hz`, `soil/stones`, `throw/level`, `blade/level`, `shape/variation`, `space/room`, `master/gain`
+
+### `watering_can`
+
+*Continuous.* A watering can over a bed: a shower of drops from the rose pattering on soil (dull) or leaves (crisp), a puddle plinking as the soil gets wet. `flow` 0 is off.
+
+Inputs:
+
+- `flow` (0.7): 0 off .. 1 a full can tipped right over
+- `target` (0.3): What it lands on: 0 bare soil .. 1 leafy plants
+- `wetness` (0.3): 0 dry soil (soaks it up) .. 1 already soaked: puddles plink
+- `distance` (0): 0 right here .. 1 across the garden
+
+Presets (5): `Default`, `Garden bed`, `Pot plants`, `Hose spray`, `Greenhouse`
+
+Params (6): `drops/per_second`, `soil/hz`, `leaf/hz`, `puddle/level`, `space/room`, `master/gain`
+
+### `harvest`
+
+*Event.* Harvesting: a root crop pulled from the soil (roots tearing in a building crunch with little snaps, the pop as it comes free, crumbs falling, the leaves) or fruit picked (the plant shaking, the stem snapping).
+
+Inputs:
+
+- `power` (0.8): A gentle pull .. a hard yank
+- `distance` (0): 0 = right here, 1 = across the field
+- `kind` (0): 0 a root crop pulled out of the soil (carrot, turnip) .. 1 fruit picked off a plant (a stem snaps)
+- `size` (0.5): 0 a radish or a berry .. 1 a big turnip or a pumpkin: lower, longer
+
+Presets (5): `Default`, `Carrot`, `Potato`, `Apple`, `Berries`
+
+Params (6): `soil/hz`, `stem/hz`, `leaves/level`, `shape/variation`, `space/room`, `master/gain`
+
+### `rustle`
+
+*Continuous.* Moving through tall grass or a crop field: a swish of leaves with every step, crisper when dry, and stalks knocking in thick crops. `speed` 0 is standing still.
+
+Inputs:
+
+- `speed` (0.5): 0 still .. 0.5 walking .. 1 running through
+- `density` (0.5): 0 sparse grass .. 1 a thick crop (wheat, corn): louder, longer, stalks knock
+- `dryness` (0.4): 0 green and soft .. 1 dry straw: crisper and brighter
+- `distance` (0): 0 right here .. 1 across the field
+
+Presets (5): `Default`, `Tall grass`, `Wheat`, `Corn field`, `Hay`
+
+Params (6): `steps/rate_hz`, `swish/level`, `leaf/hz`, `stalks/level`, `space/room`, `master/gain`
+
+### `fishing_cast`
+
+*Event.* A cast: the rod's whoosh as the tip sweeps past, the line running off the reel in fine fast ticks that slow down, and the lure landing out on the water.
+
+Inputs:
+
+- `power` (0.8): A flick .. a long cast: a faster whoosh, more line run off, the lure lands further out
+- `distance` (0): 0 the angler is right here .. 1 across the lake
+
+Presets (4): `Default`, `Spinning rod`, `Fly rod`, `Cane pole`
+
+Params (7): `whoosh/hz`, `whoosh/level`, `line/level`, `plop/level`, `shape/variation`, `space/room`, `master/gain`
+
+### `reel`
+
+*Continuous.* A fishing reel: cranking in (clicks at the crank's rate, the gears' whir) and, when a fish takes line, the drag's fast ratchet screaming. `speed` 0 and `drag` 0 is silent.
+
+Inputs:
+
+- `speed` (0.5): 0 not reeling .. 1 cranking fast
+- `drag` (0): 0 no line going out .. 1 a big fish running: the drag ratchets faster and louder
+- `distance` (0): 0 in your hands .. 1 another angler down the bank
+
+Presets (4): `Default`, `Spinning reel`, `Baitcaster`, `Fly reel`
+
+Params (7): `crank/clicks_per_turn`, `crank/turns_per_second`, `click/hz`, `gears/level`, `drag/level`, `space/room`, `master/gain`
+
+### `bobber`
+
+*Event.* A fishing float: it lands with a small plop (a slap, the cavity's bubble, droplets falling back), or, with `bite`, twitches in little nibbles and is pulled under with a gulp.
+
+Inputs:
+
+- `power` (0.6): Dropped in gently .. cast in hard
+- `distance` (0): 0 at your feet .. 1 far out on the lake
+- `size` (0.4): 0 a tiny quill float .. 1 a big cork: a deeper plop
+- `bite` (0): 0 the float lands .. 0.5..1 a bite: nibbles (more with a higher value), then pulled under
+
+Presets (4): `Default`, `Float`, `Lure`, `Pebble`
+
+Params (6): `plop/bubble_mm`, `plop/slap`, `plop/drops`, `shape/variation`, `space/room`, `master/gain`
+
+### `fish_splash`
+
+*Event.* A hooked fish thrashing at the surface: slaps of its body and tail, each with a gulp of air and a spray of droplets falling back.
+
+Inputs:
+
+- `power` (0.8): A tired fish .. a fighter: more and harder thrashes
+- `distance` (0): 0 at your feet .. 1 far out
+- `size` (0.4): 0 a minnow .. 1 a big pike: lower, slower, wetter
+
+Presets (4): `Default`, `Trout`, `Big fish`, `Little fish`
+
+Params (6): `slap/hz`, `spray/level`, `fight/thrashes`, `shape/variation`, `space/room`, `master/gain`
+
+### `windmill`
+
+*Continuous.* A wooden windmill turning: a whoosh as each sail sweeps down past you, the cap and shaft creaking once a turn, the wooden gears' teeth knocking and, with `load`, the millstones grinding. `speed` 0 is becalmed.
+
+Inputs:
+
+- `speed` (0.5): 0 becalmed .. 1 a strong wind: turns, whoosh and creaks
+- `load` (0.5): 0 idling .. 1 grinding grain: the millstones' rumble and harder creaks
+- `distance` (0): 0 under the sails (or inside) .. 1 across the fields
+
+Presets (4): `Default`, `Outside`, `Inside the mill`, `Small farm mill`
+
+Params (9): `sails/count`, `sails/turns_per_second`, `sails/hz`, `creak/level`, `creak/hz`, `gears/teeth`, `stones/level`, `space/room`, `master/gain`
+
+### `water_wheel`
+
+*Continuous.* A wooden water wheel: each paddle slapping into the race in a steady rhythm, water pouring off the buckets, drips plinking, a wooden thunk and the axle creaking once a turn. `speed` 0 stops the wheel (the water still runs).
+
+Inputs:
+
+- `speed` (0.5): 0 stopped .. 1 turning fast in a full race
+- `flow` (0.6): How much water: a trickle .. a torrent
+- `distance` (0): 0 beside the wheel .. 1 across the yard
+
+Presets (4): `Default`, `Mill wheel`, `Small wheel`, `Overshot`
+
+Params (7): `wheel/paddles`, `wheel/turns_per_second`, `paddle/slap`, `water/pour`, `axle/creak`, `space/room`, `master/gain`
+
+### `cart`
+
+*Continuous.* A wooden cart or wagon on a path: the wheels' rumble, gravel crunching or cobbles knocking under them, the load and boards rattling over bumps and the axle squeaking once a turn. `speed` 0 stands still.
+
+Inputs:
+
+- `speed` (0.5): 0 standing .. 0.5 walking pace .. 1 a trot
+- `surface` (0.3): 0 a soft dirt track .. 0.5 gravel .. 1 cobbles
+- `load` (0.5): 0 empty (rattly, light) .. 1 heavy (deeper, steadier)
+- `distance` (0): 0 riding on it .. 1 passing far off
+
+Presets (5): `Default`, `Farm cart`, `Wheelbarrow`, `Hay wagon`, `Handcart`
+
+Params (7): `wheel/circumference_m`, `rumble/hz`, `body/rattle`, `axle/squeak`, `body/hz`, `space/room`, `master/gain`
 
 ## Family: fantasy
 
