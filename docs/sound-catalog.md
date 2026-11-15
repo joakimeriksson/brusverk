@@ -3,7 +3,7 @@
 <!-- Generated from the code. Do not edit by hand: change the generators, then run
      cargo run -p brusverk-core --example catalog --release > docs/sound-catalog.md -->
 
-Every sound Brusverk ships, generated from the code. There are **220 native generators** (99 continuous, 121 events) in 20 families, with 1031 presets between them (each counts its `Default`), and **14 model files** in [`models/`](../models/).
+Every sound Brusverk ships, generated from the code. There are **220 native generators** (99 continuous, 121 events) in 20 families, with 1032 presets between them (each counts its `Default`), and **14 model files** in [`models/`](../models/).
 
 To regenerate this page after changing a generator, from the repository root:
 
@@ -56,7 +56,7 @@ cargo run -p brusverk-core --example catalog --release > docs/sound-catalog.md
 |---|---|---:|---|
 | [`wind`](#wind) | continuous | 5 | Wind with gusts: howl, rumble, hiss and a whistle through gaps at high strength. |
 | [`rain`](#rain) | continuous | 4 | Rain from drizzle to downpour, in the open or under a roof. |
-| [`fire`](#fire) | continuous | 4 | Campfire to inferno: roar, hiss, crackle and pops; wind fans the flames. |
+| [`fire`](#fire) | continuous | 5 | Campfire to inferno: roar, hiss, crackle and pops; wind fans the flames. |
 | [`stream`](#stream) | continuous | 4 | Running water: trickle, brook or river, built from a swarm of bubbles, a churning wash and splash ticks. |
 | [`ocean`](#ocean) | continuous | 3 | Waves on a shore: crash, wash, the hiss of the backwash and a low rumble. |
 | [`bird`](#bird) | continuous | 23 | One bird of a real species (blackbird, robin, chaffinch, cuckoo, crow, tawny owl…; macaw, toucan, kookaburra, bellbird, screaming piha, oropendola), singing songs transcribed from field recordings, never the same twice; alarm calls when excited. |
@@ -103,7 +103,7 @@ Inputs:
 - `intensity` (0.5): Embers to blaze
 - `wind` (0): Fans the fire: brighter, faster flutter
 
-Presets (4): `Default`, `Campfire`, `Torch`, `Inferno`
+Presets (5): `Default`, `Campfire`, `Torch`, `Inferno`, `Fireplace`
 
 Params (10): `crackle/per_second`, `crackle/level`, `crackle/hz`, `crackle/ms`, `crackle/pops`, `roar/level`, `roar/hz`, `roar/flutter`, `hiss/level`, `master/gain`
 

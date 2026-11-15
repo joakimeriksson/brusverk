@@ -211,10 +211,12 @@ impl Generator for Boil {
         // Heating: a faint hiss of bubbles collapsing on the bottom, loudest just before the boil.
         let sing = (h / 0.45).min(1.0) * (1.0 - ((h - 0.45) / 0.3).clamp(0.0, 1.0)) * 0.6;
         // Boiling: bubbles reaching the surface from 0.4, a churn from 0.6.
-        let boil = ((h - 0.4) / 0.6).clamp(0.0, 1.0);
-        let churn = ((h - 0.6) / 0.4).clamp(0.0, 1.0);
+        // Smooth onsets, so turning the heat up builds rather than switching on.
+        let ease = |v: f32| v * v * (3.0 - 2.0 * v);
+        let boil = ease(((h - 0.35) / 0.65).clamp(0.0, 1.0));
+        let churn = ease(((h - 0.6) / 0.4).clamp(0.0, 1.0));
         let mm = p.bubble_mm * (0.6 + 0.8 * size);
-        let rate = (3.0 + 70.0 * boil * boil) * (0.6 + 0.8 * size);
+        let rate = (3.0 + 38.0 * boil * boil) * (0.6 + 0.8 * size);
         let pb = rate * dt;
         // Spawn this block's bubbles (at most a few).
         let mut k = 0;
@@ -235,9 +237,9 @@ impl Generator for Boil {
         self.hiss.set(1200.0, 5000.0, sr);
         // The lid lifts and drops on the steam.
         let lid_on = lid.clamp(0.0, 1.0);
-        let rattle_rate = 14.0 * churn * churn * lid_on * p.rattle;
+        let rattle_rate = 6.0 * churn * churn * lid_on * p.rattle;
         if rattle_rate > 0.0 && self.dice.chance((rattle_rate * dt).min(0.9)) {
-            let a = self.dice.range(0.2, 1.0) * 0.4;
+            let a = self.dice.range(0.2, 1.0) * 0.12;
             let wait = self.dice.range(0.0, dt);
             self.lid.hit(wait, 0.15e-3, a);
         }
@@ -248,7 +250,7 @@ impl Generator for Boil {
             let c = self.churn.tick(w) * churn * (0.4 + 0.6 * m) * p.churn * 0.5;
             let s = self.hiss.tick(w) * sing * 0.06;
             let pot = self.pot.tick_in((c + b * 0.5) * 0.004);
-            let y = (b + c + s + pot) * 2.4;
+            let y = (b + 0.6 * c + s + pot) * 2.0;
             let m0 = self.muffle[0].lp(y, mc);
             let y = self.muffle[1].lp(m0, mc);
             *o = (y + self.lid.tick() * 0.8) * p.gain;

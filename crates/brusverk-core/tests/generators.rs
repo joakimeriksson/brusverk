@@ -61,6 +61,10 @@ fn every_generator_and_preset_is_bounded_and_audible() {
                 assert!(peak(&out[out.len() / 3..]) > 1e-4, "{label} length {length:.2} s is far too long");
                 continue;
             }
+            // Continuous sounds are judged up close too: `distance` 1 is meant to be faint.
+            if let Some(i) = m.desc().input_index("distance") {
+                m.set_input(i, 0.0);
+            }
             m.snap();
             // Ocean waves take several seconds per cycle.
             let out = render(m.as_mut(), 6.0);

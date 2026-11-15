@@ -439,8 +439,12 @@ impl Herd {
                 continue;
             }
             m.caller.block(sr);
-            far(&mut m.air, 0.6 * (distance + spread * m.dist * (1.0 - distance)).min(1.0), sr);
+            // Each animal's own distance: duller and quieter (about -14 dB a field away).
+            let d = (distance + spread * m.dist * (1.0 - distance)).min(1.0);
+            far(&mut m.air, 0.7 * d, sr);
+            let g = 1.0 / (1.0 + 3.0 * d);
             let (pl, pr) = balance(m.pan * width);
+            let (pl, pr) = (pl * g, pr * g);
             for k in 0..n {
                 let y = m.air.tick(m.caller.tick(sr));
                 left[k] += y * pl;

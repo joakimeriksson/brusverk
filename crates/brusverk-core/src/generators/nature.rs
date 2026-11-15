@@ -354,6 +354,9 @@ impl Generator for Fire {
             ("Campfire", FireParams { crackle_rate: 30.0, roar_level: 0.35, hiss_level: 0.2, pop_level: 0.7, ..Default::default() }),
             ("Torch", FireParams { crackle_rate: 8.0, crackle_level: 0.3, roar_hz: 380.0, flutter: 0.9, roar_level: 0.7, gain: 1.25, ..Default::default() }),
             ("Inferno", FireParams { crackle_rate: 120.0, crackle_level: 0.8, roar_level: 1.0, roar_hz: 160.0, hiss_level: 0.45, ..Default::default() }),
+            // A log fire in a hearth, heard in the room: a settled flame, a few soft, dull crackles
+            // and the odd small pop (a campfire's crackle is far too busy indoors).
+            ("Fireplace", FireParams { crackle_rate: 8.0, crackle_level: 0.4, crackle_hz: 1400.0, pop_level: 0.3, roar_level: 0.45, roar_hz: 200.0, flutter: 0.3, hiss_level: 0.12, ..Default::default() }),
         ]
     }
 

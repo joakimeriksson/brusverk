@@ -433,7 +433,8 @@ model_params! {
 pub const HERD_KINDS: [&str; 5] = ["sheep", "goats", "cows", "ducks", "pigs"];
 const HERD_BUILDERS: [Builder; 5] = [sheep, goat, moo, quack, grunt];
 /// Level of each kind in a herd (the single-animal events' gains, a little below).
-const HERD_LEVEL: [f32; 5] = [0.8, 1.4, 1.6, 1.2, 1.4];
+/// Sheep sit 10 dB under the bleat event's level: a calling ewe is loud, a field of them is not.
+const HERD_LEVEL: [f32; 5] = [0.25, 1.4, 1.6, 1.2, 1.4];
 
 #[allow(clippy::too_many_arguments)]
 fn herd_render(herd: &mut Herd, reverb: &mut crate::blocks::Reverb, build: Builder, level: f32, x: &[f32], p: &HerdParams, width: f32, sr: f32, left: &mut [f32], right: &mut [f32]) {
