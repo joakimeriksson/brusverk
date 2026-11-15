@@ -147,6 +147,13 @@ docs/                   documentation
 tools/                  test bench, analysis and fitting scripts
 ```
 
+## How it was made
+
+Brusverk is built with Claude, Anthropic's AI coding assistant. Much of the code, the tests and
+the documentation were written by Claude under the author's direction and review. Every sound is
+synthesized by Brusverk's own code: realistic sounds are tuned by measuring them against
+public-domain (CC0) recordings, and no recorded audio ships in the library.
+
 ## License
 
 Licensed under either of
