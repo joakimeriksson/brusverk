@@ -145,7 +145,7 @@
 
   /* ---- how it works ---- */
   .band { background: var(--panel); }
-  .points { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 28px; margin: 0 0 40px; padding: 0; list-style: none; }
+  .points { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px 28px; margin: 0 0 40px; padding: 0; list-style: none; }
   .points li { border-top: 2px solid var(--accent); padding-top: 14px; color: var(--soft); font-size: 15px; line-height: 1.55; }
   .points b { display: block; font: 600 21px/1.1 var(--display); letter-spacing: 0.02em; text-transform: uppercase; color: var(--text); margin-bottom: 6px; }
   @media (max-width: 980px) { .points { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -224,21 +224,21 @@
     <div>
       <p class="eyebrow">Procedural audio for Godot 4</p>
       <h1>Game sound without <em>sound files.</em></h1>
-      <p class="lede">Brusverk synthesizes footsteps, wildlife, weather, music and engines while your game runs, driven by the game's own state. No recordings, and never the same twice.</p>
+      <p class="lede">Brusverk synthesizes footsteps, animals, weather, magic, music and engines while your game runs, driven by the game's own state, and puts them in rooms and behind walls. No recordings, and never the same twice.</p>
       <div class="actions">
         <a class="btn go" href="https://github.com/joakimeriksson/brusverk/blob/main/docs/getting-started.md">Get started</a>
         <a class="btn" href="#demos"><span class="tri"></span>Hear it live</a>
       </div>
       <ul class="facts">
-        <li id="fact-count">150+ sound generators</li>
+        <li id="fact-count">200+ sound generators</li>
         <li>open source Rust</li>
         <li>MIT or Apache-2.0</li>
       </ul>
     </div>
     <figure class="film">
-      <div class="frame" style="background-image:url(assets/jungle-trailer-poster.webp)">
-        <video id="trailer" muted loop playsinline preload="none" poster="assets/jungle-trailer-poster.webp" aria-label="Trailer: a jungle platformer in Godot whose every sound is made by Brusverk">
-          <source src="assets/jungle-trailer.mp4" type="video/mp4">
+      <div class="frame" style="background-image:url(assets/five-games-poster.webp)">
+        <video id="trailer" muted loop playsinline preload="none" poster="assets/five-games-poster.webp" aria-label="Five games whose every sound is made live by Brusverk: a cozy farm, a jungle platformer, an off-road racer, a fantasy dungeon and a jet racer, then the Sound Lab">
+          <source src="assets/five-games.mp4" type="video/mp4">
         </video>
         <button class="ctl sound" id="trailer-sound" type="button" aria-pressed="false">
           <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9h4l5-4v14l-5-4H4z"/><path class="waves" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" style="display:none"/><path class="cross" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 9l6 6M22 9l-6 6"/></svg>
@@ -248,7 +248,7 @@
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path class="bars" fill="currentColor" d="M3 2h3.5v12H3zM9.5 2H13v12H9.5z"/><path class="playicon" fill="currentColor" d="M4 2l10 6-10 6z" style="display:none"/></svg>
         </button>
       </div>
-      <figcaption>A jungle platformer in Godot 4. Every sound in it, from the vine and the crocodile to the music, is computed live by Brusverk.</figcaption>
+      <figcaption>Five games, from a cozy farm and a jungle platformer to an off-road racer, a fantasy dungeon and a jet racer, then the Sound Lab. Every sound, from the rain on the roof to the V8 and the music, is computed live by Brusverk.</figcaption>
     </figure>
   </section>
   <script>
@@ -285,6 +285,7 @@
       <li><b>Game state in, sound out</b>Hand the generator what your game already computes: speed, the ground underfoot, time of day, how close the danger is.</li>
       <li><b>Continuous inputs</b>Inputs run from 0 to 1 and can change every frame. The sound follows smoothly instead of cutting between clips.</li>
       <li><b>Endless variation</b>Nothing is a loop. No two footsteps, coins or bird songs come out the same, so the tenth one is not the first one again.</li>
+      <li><b>Rooms and walls</b>Drop a room zone in the level and every sound takes on its reverb; sounds behind a wall are muffled by what the wall is made of, and an open door lets them through.</li>
       <li><b>Named parameters</b>Every sound has presets and named parameters in the Godot inspector. Tune by ear in the Sound Lab and paste the JSON back.</li>
     </ul>
     <div class="two">
