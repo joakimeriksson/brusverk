@@ -1,0 +1,147 @@
+{
+ "name": "five_games",
+ "game_gain_db": 0.0,
+ "wipe": 0.3,
+ "audio_xfade": 0.3,
+ "badge_pos": "tr",
+ "master_limit": true,
+ "beds": [
+  {
+   "path": "clips_out/jungle_trailer/music.wav",
+   "gain_db": -7.0,
+   "delay": 18.2,
+   "highpass": 50,
+   "fade_out": [
+    32.95,
+    0.4
+   ]
+  },
+  {
+   "path": "clips_out/five_games/audio/end_glass.wav",
+   "gain_db": 2.0,
+   "delay": 94.05
+  }
+ ],
+ "pieces": [
+  {
+   "panel": {
+    "1080p": "clips_out/five_games/open_1080p.mov",
+    "sq": "clips_out/five_games/open_sq.mov"
+   }
+  },
+  {
+   "game": "/Users/joakimeriksson/work/hearthvale/out/hearthvale.mp4",
+   "start": 23.0,
+   "dur": 10.0,
+   "gain_db": 1.0,
+   "audio_pre": 0.9,
+   "caption": "Rain muffles as you step inside.",
+   "sub": "Hearthvale · rain, fire and kettle, all live"
+  },
+  {
+   "game": "/Users/joakimeriksson/work/hearthvale/out/hearthvale.mp4",
+   "start": 47.6,
+   "dur": 5.0,
+   "gain_db": 1.0,
+   "cut": "hard",
+   "hold": true
+  },
+  {
+   "game": "clips_out/jungle_trailer/shots/1_cold_open_{mode}.avi",
+   "start": 1.0,
+   "dur": 2.6,
+   "gain_db": -1.5,
+   "caption": "Snaps, swings and a runaway boulder.",
+   "sub": "Jungle · every sound and the music, live"
+  },
+  {
+   "game": "clips_out/jungle_trailer/shots/2_vine_swing_{mode}.avi",
+   "start": 0.9,
+   "dur": 2.6,
+   "gain_db": -1.5,
+   "cut": "hard",
+   "hold": true
+  },
+  {
+   "game": "clips_out/jungle_trailer/shots/4_croc_hops_{mode}.avi",
+   "start": 0.7,
+   "dur": 4.0,
+   "gain_db": -1.5,
+   "cut": "hard",
+   "hold": true
+  },
+  {
+   "game": "clips_out/jungle_trailer/shots/5_chase_{mode}.avi",
+   "start": 0.5,
+   "dur": 5.8,
+   "gain_db": -1.5,
+   "cut": "hard",
+   "hold": true
+  },
+  {
+   "game": "clips_out/five_games/raw/dt_plugger3.mov",
+   "start": 2.5,
+   "dur": 6.5,
+   "gain_db": 5.7,
+   "af": "bass=g=2.5:f=110:w=0.8",
+   "badge_pos": "tc",
+   "caption": "A V8 launch, then a big diesel rig at full load.",
+   "sub": "Dirtrace · every engine synthesized live"
+  },
+  {
+   "game": "clips_out/five_games/raw/dt_rig3.mov",
+   "start": 27.5,
+   "dur": 8.5,
+   "gain_db": 6.7,
+   "af": "bass=g=2.5:f=110:w=0.8",
+   "badge_pos": "tc",
+   "cut": "hard",
+   "hold": true
+  },
+  {
+   "game": "/Users/joakimeriksson/work/deepkeep/out/deepkeep.mp4",
+   "start": 18.4,
+   "dur": 15.8,
+   "gain_db": 0.0,
+   "caption": "Spells echo off the stone hall.",
+   "sub": "Deepkeep · every room echoes, live"
+  },
+  {
+   "game": "clips_out/five_games/raw/neon3.mov",
+   "start": 0.3,
+   "dur": 12.0,
+   "gain_db": 2.5,
+   "caption": "Jet engines howl past in the rain.",
+   "sub": "Neon Velocity · engines, rain and boosts, live"
+  },
+  {
+   "game": "clips_out/five_games/raw/neon3.mov",
+   "start": 22.0,
+   "dur": 3.0,
+   "gain_db": 2.5,
+   "cut": "hard",
+   "hold": true
+  },
+  {
+   "game": "clips_out/five_games/lab/lab_{mode}.mov",
+   "start": 0.0,
+   "dur": 15.0,
+   "gain_db": 0.0,
+   "badge_pos": "tc",
+   "caption": "Play every sound live in the Sound Lab.",
+   "sub": "brusverk · Sound Lab in your browser"
+  },
+  {
+   "game": "clips_out/five_games/lab/lab_{mode}.mov",
+   "start": 15.0,
+   "dur": 4.0,
+   "gain_db": 0.0,
+   "badge_pos": "tc",
+   "card": {
+    "caption": "Game sound without sound files.",
+    "sub": "github.com/joakimeriksson/brusverk",
+    "foot": "Rust  ·  Godot 4  ·  WebAssembly"
+   }
+  }
+ ]
+}
