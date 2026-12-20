@@ -210,6 +210,33 @@ pub struct Caller {
     vo: f32,
     partials: Partials,
     plv: [f32; MAX_PARTIALS],
+    /// The level and pitch smoothing's coefficient (an `exp`), made when the syllable changes it.
+    coef: CoefMemo,
+}
+
+/// [`hz_coef`] of the last (Hz, sample rate) asked, made again only when either changes: not an
+/// `exp` a sample.
+#[derive(Clone, Copy, Debug)]
+struct CoefMemo {
+    hz: f32,
+    sr: f32,
+    coef: f32,
+}
+
+impl Default for CoefMemo {
+    fn default() -> Self {
+        CoefMemo { hz: f32::NAN, sr: f32::NAN, coef: 0.0 }
+    }
+}
+
+impl CoefMemo {
+    #[inline]
+    fn get(&mut self, hz: f32, sr: f32) -> f32 {
+        if hz != self.hz || sr != self.sr {
+            (self.hz, self.sr, self.coef) = (hz, sr, hz_coef(hz, sr));
+        }
+        self.coef
+    }
 }
 
 impl Caller {
@@ -237,6 +264,7 @@ impl Caller {
             vo: 1.0,
             partials: Partials::default(),
             plv: [0.0; MAX_PARTIALS],
+            coef: CoefMemo::default(),
         }
     }
 
@@ -297,21 +325,21 @@ impl Caller {
         }
         if self.i >= self.call.n {
             // Let the level smoothing die away, then stop.
-            let a = self.amp.lp(0.0, hz_coef(200.0, sr));
+            let a = self.amp.lp(0.0, self.coef.get(200.0, sr));
             let y = self.dc.hp(self.throat.tick(self.cur_hz, a * self.vo, 0.0, sr), 0.002) * self.level;
             if a < 1e-5 {
                 self.active = false;
             }
             return y;
         }
-        let s = self.call.syl[self.i];
+        let s = &self.call.syl[self.i]; // (a reference: a copy here moved ~300 bytes a sample)
         if t < s.at {
-            let a = self.amp.lp(0.0, hz_coef(s.smooth_hz.max(60.0), sr));
+            let a = self.amp.lp(0.0, self.coef.get(s.smooth_hz.max(60.0), sr));
             return self.dc.hp(self.throat.tick(self.cur_hz, a * self.vo, 0.0, sr), 0.002) * self.level;
         }
         let u = (t - s.at) / s.dur;
         let (st, lv) = contour_at(&s.keys[..s.n_keys], u);
-        let c = hz_coef(s.smooth_hz, sr);
+        let c = self.coef.get(s.smooth_hz, sr);
         if !self.started {
             self.semi = OnePole::default();
             self.semi.lp(st, 1.0);
