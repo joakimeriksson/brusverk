@@ -511,7 +511,9 @@ impl Piston {
                 + (self.knock[0].tick(knock_in) + 0.6 * self.knock[1].tick(knock_in)) * knock_gain
                 + self.fan.tick(wn) * fan_gain;
             if rattle_p > 0.0 || self.rattle_env > 1e-4 {
-                shared += self.rattle.tick(wn * self.rattle_env) * 1.5;
+                // A loose-parts rattle under the engine, not a full-scale ping per firing: at
+                // 1.5 it reached 0 dBFS and read as knocks in a race (2026-10-30).
+                shared += self.rattle.tick(wn * self.rattle_env) * 0.35;
                 self.rattle_env *= rattle_decay;
             }
             if leak_gain > 0.0 {
