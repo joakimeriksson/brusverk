@@ -4,6 +4,7 @@
 //! [`Model`] so bindings can treat native and file-defined models identically.
 
 pub mod ambient;
+pub mod animal_calls;
 pub mod animals;
 pub mod birdsong;
 pub mod chip;
@@ -273,4 +274,5 @@ registry!(
     cozy::farm::DuckQuack,
     cozy::farm::ChickenFlock,
     cozy::farm::HerdGen,
+    animal_calls::AnimalCall,
 );
