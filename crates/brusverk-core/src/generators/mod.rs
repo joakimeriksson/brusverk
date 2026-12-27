@@ -11,6 +11,7 @@ pub mod chip;
 pub mod fantasy;
 pub mod foley;
 pub mod landscape;
+pub mod blast;
 pub mod fx;
 pub mod instruments;
 pub mod jungle;
@@ -81,6 +82,7 @@ registry!(
     fx::OneShot<fx::MineDrop>,
     fx::OneShot<fx::MineBlast>,
     fx::OneShot<fx::Explosion>,
+    blast::FuelBlast,
     fx::OneShot<fx::Impact>,
     fx::OneShot<fx::ShieldHit>,
     fx::OneShot<fx::ShieldUp>,

@@ -3,7 +3,7 @@
 <!-- Generated from the code. Do not edit by hand: change the generators, then run
      cargo run -p brusverk-core --example catalog --release > docs/sound-catalog.md -->
 
-Every sound Brusverk ships, generated from the code. There are **220 native generators** (99 continuous, 121 events) in 20 families, with 1032 presets between them (each counts its `Default`), and **14 model files** in [`models/`](../models/).
+Every sound Brusverk ships, generated from the code. There are **222 native generators** (99 continuous, 123 events) in 20 families, with 1051 presets between them (each counts its `Default`), and **14 model files** in [`models/`](../models/).
 
 To regenerate this page after changing a generator, from the repository root:
 
@@ -30,7 +30,7 @@ cargo run -p brusverk-core --example catalog --release > docs/sound-catalog.md
 | [nature](#family-nature) | 13 | 12 | 1 |
 | [landscape](#family-landscape) | 11 | 8 | 3 |
 | [water](#family-water) | 6 | 5 | 1 |
-| [animals](#family-animals) | 29 | 12 | 17 |
+| [animals](#family-animals) | 30 | 12 | 18 |
 | [creatures](#family-creatures) | 7 | 1 | 6 |
 | [jungle](#family-jungle) | 5 | 1 | 4 |
 | [platformer](#family-platformer) | 13 | 8 | 5 |
@@ -44,10 +44,10 @@ cargo run -p brusverk-core --example catalog --release > docs/sound-catalog.md
 | [vehicles](#family-vehicles) | 8 | 8 | 0 |
 | [sport](#family-sport) | 1 | 1 | 0 |
 | [ambient](#family-ambient) | 5 | 5 | 0 |
-| [fx](#family-fx) | 34 | 1 | 33 |
+| [fx](#family-fx) | 35 | 1 | 34 |
 | [cozy](#family-cozy) | 20 | 10 | 10 |
 | [fantasy](#family-fantasy) | 23 | 9 | 14 |
-| **total** | **220** | **99** | **121** |
+| **total** | **222** | **99** | **123** |
 | [model files](#model-files) | 14 | | |
 
 ## Family: nature
@@ -534,6 +534,7 @@ Params (9): `vessel/empty_hz`, `vessel/rise`, `vessel/neck`, `vessel/resonance`,
 | [`duck_quack`](#duck_quack) | event | 5 | A duck quacking, transcribed: short nasal quacks (one strong formant near 1.5 kHz), about four a second in a run that starts loud and fades. |
 | [`chicken_flock`](#chicken_flock) | continuous | 5 | Hens in a yard, transcribed: each clucks in runs of three to six (about five a second, the second harmonic ringing), and now and then a run ends in a rising "BAGAWK" (more with `mood`). |
 | [`herd`](#herd) | continuous | 7 | A field of farm animals (sheep, goats, cows, ducks or pigs by `herd/kind`), each calling now and then from its own place and distance, with the transcribed calls of the single-animal events. |
+| [`animal_call`](#animal_call) | event | 15 | Calls of real animals, one-shot by `call/type`: a howler troop, a macaw's scream, squabbling bats, a big cat's roar, growl, snarl and saw, a boar's grunt, roar and squeal, a snake's hiss and strike, an alligator's bellow. |
 
 ### `wolf_howl`
 
@@ -956,6 +957,21 @@ Inputs:
 Presets (7): `Default`, `Sheep`, `Lambs and ewes`, `Goats`, `Cows`, `Duck pond`, `Pig pen`
 
 Params (9): `herd/kind`, `herd/count`, `herd/gap_seconds`, `voice/pitch_semitones`, `voice/size`, `space/spread`, `space/width`, `space/room`, `master/gain`
+
+### `animal_call`
+
+*Event.* Calls of real animals, one-shot by `call/type`: a howler troop, a macaw's scream, squabbling bats, a big cat's roar, growl, snarl and saw, a boar's grunt, roar and squeal, a snake's hiss and strike, an alligator's bellow. Sung by a synthetic voice from the pitch, band levels and roughness measured in CC0 recordings; no two calls alike.
+
+Inputs:
+
+- `power` (1): Soft .. full voice
+- `distance` (0): 0 right here .. 1 far off (duller, quieter)
+- `size` (0.5): 0 a small, high-voiced animal .. 0.5 as recorded .. 1 a giant: lower, darker, slower
+- `excitement` (0.4): 0 a single call .. 1 more calls, more voices
+
+Presets (15): `Default`, `Howler troop`, `Howler barks`, `Macaw`, `Bats`, `Big cat roar`, `Big cat growl`, `Big cat snarl`, `Jaguar saw`, `Boar grunt`, `Boar roar`, `Boar squeal`, `Snake hiss`, `Snake strike`, `Bellow`
+
+Params (7): `call/type`, `voice/pitch_semitones`, `voice/speed`, `voice/roughness`, `shape/variation`, `space/room`, `master/gain`
 
 ## Family: creatures
 
@@ -2337,6 +2353,7 @@ Params (9): `siren/mode`, `siren/low_hz`, `siren/high_hz`, `siren/rate_hz`, `sir
 | [`mine_drop`](#mine_drop) | event | 3 | Mine released behind the ship: latch clunk, a short falling whoosh, then three arming beeps. |
 | [`mine_blast`](#mine_blast) | event | 3 | Mine going off: a hard crack, a short fat body and a spray of ringing metal shrapnel. |
 | [`explosion`](#explosion) | event | 4 | Layered blast: crack, swept body, sub drop, rumble and a debris tail. |
+| [`fuel_blast`](#fuel_blast) | event | 4 | A vehicle's fuel tank going up: the shock, two deep thumps as the tank bursts and the vapour catches, a ragged roar of fire, and a long roll coming back off the land. |
 | [`impact`](#impact) | event | 3 | Hull collision: thud, crunch and the ring of struck metal (a different object every time). |
 | [`shield_hit`](#shield_hit) | event | 2 | Shield absorbing a hit: a blooming FM tone, glassy shimmer and a soft thump. |
 | [`shield_up`](#shield_up) | event | 2 | Shield powering up: a rising swell with glassy shimmer and sparkle. |
@@ -2467,6 +2484,19 @@ Inputs:
 Presets (4): `Default`, `Ship destroyed`, `Mine`, `Depth charge`
 
 Params (9): `shape/size`, `shape/pitch_semitones`, `shape/brightness`, `shape/punch`, `shape/variation`, `space/amount`, `space/tail`, `space/width`, `master/gain`
+
+### `fuel_blast`
+
+*Event.* A vehicle's fuel tank going up: the shock, two deep thumps as the tank bursts and the vapour catches, a ragged roar of fire, and a long roll coming back off the land. Lower, longer and rougher than `explosion`.
+
+Inputs:
+
+- `power` (1): A jerrycan to a full tank: level, length and depth
+- `distance` (0): 0 = right beside you, 1 = far off (the crack goes first, the boom carries)
+
+Presets (4): `Default`, `Tanker`, `Fuel drum`, `Canyon`
+
+Params (9): `blast/size`, `blast/depth`, `blast/punch`, `blast/roar`, `blast/tail`, `blast/echo`, `blast/brightness`, `blast/variation`, `master/gain`
 
 ### `impact`
 
