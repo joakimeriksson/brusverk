@@ -2353,7 +2353,7 @@ Params (9): `siren/mode`, `siren/low_hz`, `siren/high_hz`, `siren/rate_hz`, `sir
 | [`mine_drop`](#mine_drop) | event | 3 | Mine released behind the ship: latch clunk, a short falling whoosh, then three arming beeps. |
 | [`mine_blast`](#mine_blast) | event | 3 | Mine going off: a hard crack, a short fat body and a spray of ringing metal shrapnel. |
 | [`explosion`](#explosion) | event | 4 | Layered blast: crack, swept body, sub drop, rumble and a debris tail. |
-| [`fuel_blast`](#fuel_blast) | event | 4 | A vehicle's fuel tank going up: the shock, two deep thumps as the tank bursts and the vapour catches, a ragged roar of fire, and a long roll coming back off the land. |
+| [`fuel_blast`](#fuel_blast) | event | 4 | A vehicle's fuel tank going up: a dense, full-range hit over two deep thumps as the tank bursts and the vapour catches, two seconds of roar, and a long dark roll. |
 | [`impact`](#impact) | event | 3 | Hull collision: thud, crunch and the ring of struck metal (a different object every time). |
 | [`shield_hit`](#shield_hit) | event | 2 | Shield absorbing a hit: a blooming FM tone, glassy shimmer and a soft thump. |
 | [`shield_up`](#shield_up) | event | 2 | Shield powering up: a rising swell with glassy shimmer and sparkle. |
@@ -2487,7 +2487,7 @@ Params (9): `shape/size`, `shape/pitch_semitones`, `shape/brightness`, `shape/pu
 
 ### `fuel_blast`
 
-*Event.* A vehicle's fuel tank going up: the shock, two deep thumps as the tank bursts and the vapour catches, a ragged roar of fire, and a long roll coming back off the land. Lower, longer and rougher than `explosion`.
+*Event.* A vehicle's fuel tank going up: a dense, full-range hit over two deep thumps as the tank bursts and the vapour catches, two seconds of roar, and a long dark roll. Lower, longer and heavier than `explosion`.
 
 Inputs:
 
