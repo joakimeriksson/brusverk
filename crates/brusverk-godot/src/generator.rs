@@ -329,7 +329,9 @@ impl SoundGenerator {
         for (name, v) in &map {
             match (m.desc().param_index(name), v.as_f64()) {
                 (Some(i), Some(v)) => m.set_param(i, v as f32),
-                _ => godot_warn!("SoundGenerator.set_params_json: skipped '{name}'"),
+                _ => {
+                    godot_warn!("SoundGenerator.set_params_json: skipped '{name}'");
+                }
             }
         }
         self.publish();
