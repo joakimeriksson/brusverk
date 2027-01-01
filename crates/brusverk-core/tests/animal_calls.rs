@@ -78,8 +78,11 @@ fn no_two_calls_are_the_same_and_all_end() {
 
 #[test]
 fn a_giant_is_lower_than_a_small_one() {
+    // Some calls pick a random take.
+    const CALLS: usize = 16;
     for p in ["Bellow", "Boar grunt", "Macaw"] {
-        let low = |s: f32| share(&sing(p, &[("size", s), ("excitement", 0.0)]), 0.0, if p == "Macaw" { 2000.0 } else if p == "Bellow" { 150.0 } else { 800.0 });
-        assert!(low(1.0) > low(0.0), "{p}: {} {}", low(1.0), low(0.0));
+        let low = |s: f32| (0..CALLS).map(|_| share(&sing(p, &[("size", s), ("excitement", 0.0)]), 0.0, if p == "Macaw" { 2000.0 } else if p == "Bellow" { 150.0 } else { 800.0 })).sum::<f32>() / CALLS as f32;
+        let (giant, small) = (low(1.0), low(0.0));
+        assert!(giant > small, "{p}: {giant} {small}");
     }
 }
